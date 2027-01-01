@@ -9,17 +9,15 @@ function newParty(o, first = 0) {
   const n = o.P, z = () => Array(n).fill(0);
   const s = { m: 'party', v: 3, P: n, L: o.life, N: o.N, goal: o.pg, names: Array.from({ length: n }, (_, i) => (o.pn[i] || '').trim() || `${i + 1}人目`), f: Array(n).fill(o.life),
     pts: z(), left: [], bluff: !!o.bluff, yes: z(), no: z(), oni: (first + n - 1) % n, first, turn: 0, win: null };
-  refill(s); deal(s); return s;
+  s.left = Array.from({ length: s.N }, (_, i) => i + 1); deal(s); return s;
 }
-const refill = s => { s.left = Array.from({ length: s.N }, (_, i) => i + 1); };
 const living = s => s.f.map((v, i) => i).filter(i => s.f[i] > 0);
 function deal(s) {                       // 次の番の支度：鬼・雷の数・隠れる順
   do s.oni = (s.oni + 1) % s.P; while (s.f[s.oni] <= 0);
   const live = living(s), birds = live.filter(i => i !== s.oni), k = s.turn % birds.length;
   s.order = birds.slice(k).concat(birds.slice(0, k));
   s.dead = s.f.map((v, i) => i).filter(i => s.f[i] <= 0);
-  s.b = Math.min(MAXB, 1 + Math.floor(s.turn / s.P));
-  s.came = s.left.length < Math.max(birds.length + s.b + 1, s.b * 2 + 2); if (s.came) refill(s);   // 足りなくなったら全部もどる。高いほう半分が雷で全部ふさがることもない
+  s.b = Math.min(MAXB, 1 + Math.floor(s.turn / s.P), Math.max(1, (s.left.length + 1 >> 1) - 1));   // 高いほう半分が雷で全部ふさがらない数まで
   s.trap = []; s.say = 0; s.pick = {}; s.k = 0; s.phase = 'pOni';
 }
 const canSay = (s, n) => s.left.includes(n) && s.left.indexOf(n) >= s.left.length >> 1, worth = (s, n) => n * (n === s.say ? 2 : 1);
@@ -35,7 +33,10 @@ function judgeParty(s) {
   s.out = s.hit.filter(i => s.f[i] <= 0);
   const a = living(s), m = Math.max(...a.map(i => s.pts[i])), t = a.filter(i => s.pts[i] === m);
   s.tie = a.length > 1 && m >= s.goal && t.length > 1;             // 同点なら続ける
-  s.win = a.length === 1 ? a[0] : m >= s.goal && t.length === 1 ? t[0] : null; s.phase = 'result';
+  s.win = a.length === 1 ? a[0] : m >= s.goal && t.length === 1 ? t[0] : null;
+  s.dry = s.win === null && s.left.length < Math.max(2, a.length - 1);   // 雲が次のツバメの人数より少ない＝おしまい。もどさない
+  if (s.dry) { const k = Math.max(...t.map(i => s.f[i])), u = t.filter(i => s.f[i] === k); s.win = u.length === 1 ? u[0] : -1; s.tie = false; s.draw = u; }   // 同点ならビリビリの少ない人、それも同じなら引き分け
+  s.phase = 'result';
 }
 
 const turnNo = () => `<b>第${g.turn + 1}戦</b><small>雷${g.b}発・${g.goal}点で勝ち</small>`;
@@ -54,14 +55,14 @@ function pCover() {
   $('#cover').className = 's art oni party'; show('cover'); $('#cover .inn').innerHTML = turnNo();
   const q = g.names[g.oni], d = g.dead.length ? `${san(g.dead.map(i => g.names[i]))}は鬼の相談役です。` : '';
   $('#cover .who').replaceChildren(...[`${q}さんは`, '鬼'].map(t => Object.assign(document.createElement('span'), { textContent: t })));
-  $('#cover .lead').textContent = `スマホを${q}さんへ。${g.came ? '雲が全部もどりました。' : ''}${d}雷を落とす雲を${g.b}個決め${g.bluff ? 'て、1つ宣言し' : ''}ます。ほかの人は画面を見ないでください。`;
+  $('#cover .lead').textContent = `スマホを${q}さんへ。雲はあと${g.left.length}個。${d}雷を落とす雲を${g.b}個決め${g.bluff ? 'て、1つ宣言し' : ''}ます。ほかの人は画面を見ないでください。`;
   $('#bTake').textContent = '雷を落とす雲を選ぶ';
 }
 function pPick() {
   const ph = g.phase, o = ph === 'pOni', y = ph === 'pSay', G = $('#pick .grid'); sel = 0; if (o) g.trap = [];
   $('#pick').className = 's party ' + (o ? 'oni' : y ? 'say' : 'tori'); show('pick'); lives(PS);
-  const rows = g.N === 12 ? 4 : g.N / 4, cols = g.N / rows;
-  G.style.gridTemplate = `repeat(${rows},1fr)/repeat(${cols},1fr)`; G.style.setProperty('--w', `${56 / rows}dvh`);
+  const cols = g.N === 12 ? 3 : g.N > 24 ? 5 : 4, rows = Math.ceil(g.N / cols);
+  G.style.gridTemplate = `repeat(${rows},1fr)/repeat(${cols},1fr)`; G.style.setProperty('--w', `${56 / rows}dvh`); G.style.minHeight = `${rows * 46}px`;
   const note = document.createElement('small');
   note.textContent = o ? 'まだ相手には見せないでください' : y ? 'うそでもかまいません。残った雲の高いほう半分から選べます' : !g.bluff ? `雷は${g.b}発。` + (g.k ? '' : 'スマホは真ん中に置いてください') : `鬼の宣言は${g.say}番（うそなら${g.say * 2}点）` + (g.yes[g.oni] + g.no[g.oni] ? `。これまで本当${g.yes[g.oni]}・うそ${g.no[g.oni]}` : '');
   $('#pick .ask').replaceChildren(o ? `どの雲に雷を落とす？（${g.b}個）` : y ? 'どこに落とすと宣言する？' : `${g.names[g.order[g.k]]}さん、どの雲に隠れる？`, note);
@@ -117,7 +118,7 @@ function pResult(live) {
 function pFinish() {
   const ko = living(g).length === 1, r = $('#res'); g.phase = 'end'; save('game', null);
   r.className = 's art party'; r.style.backgroundImage = 'url(img/safe.jpg)'; show('res'); lives(RL, true); $('#res .tiles').innerHTML = '';
-  $('#res .big').textContent = '勝負あり'; $('#res .lead').textContent = `${g.names[g.win]}さんの勝ち。` + (ko ? '最後まで生き残りました。' : `${g.goal}点に届きました。`);
+  const dr = g.win < 0; $('#res .big').textContent = dr ? '引き分け' : '勝負あり'; $('#res .lead').textContent = dr ? `雲が無くなりました。${san(g.draw.map(i => g.names[i]))}が、点数もビリビリも同じでした。` : `${g.names[g.win]}さんの勝ち。` + (g.dry ? '雲が無くなり、点数がいちばん多い人です。' : ko ? '最後まで生き残りました。' : `${g.goal}点に届きました。`);
   $('#bNext').textContent = '同じメンバーでもう一度'; $('#bNext').disabled = false; $('#bHome').hidden = false; chirp();
 }
 function pNext() {
@@ -137,6 +138,6 @@ function drawParty() {
   }));
   drawOpt();
 }
-$$('[data-k=P]').forEach(b => b.addEventListener('click', () => { const k = opt.P < 5 ? 0 : opt.P < 7 ? 1 : 2; opt.N = [12, 16, 20][k]; opt.pg = [60, 80, 100][k]; save('opt', opt); drawParty(); }));
+$$('[data-k=P]').forEach(b => b.addEventListener('click', () => { [opt.N, opt.pg] = AUTO[opt.P]; save('opt', opt); drawParty(); }));
 $('#bParty').onclick = () => { drawParty(); open('psetup'); };
 $('#bPGo').onclick = () => { history.replaceState({ s: 'game' }, ''); begin(newParty(opt, Math.random() * opt.P | 0)); };

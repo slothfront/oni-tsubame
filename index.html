@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#101a2c">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-@font-face{font-family:Dai;src:url(font/dai-v6.woff2) format('woff2');font-display:swap}
-@font-face{font-family:Hon;src:url(font/hon-v6.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Dai;src:url(font/dai-v7.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Hon;src:url(font/hon-v7.woff2) format('woff2');font-display:swap}
 :root{--yoru:#101a2c;--kumo:#2b3a55;--tsuno:#f4ecd8;--inazuma:#ffe566;--usu:#b9c6da;color-scheme:dark}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html{overscroll-behavior-y:none}
@@ -82,7 +82,7 @@ h2{font-size:36px}
 .cl.tk .t{opacity:1}.cl.full{opacity:.5}.cl u{position:absolute;z-index:3;top:min(54% + 20px,100% - 17px);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none;font-size:13px;line-height:1.3;background:#101a2ce6;border-radius:6px;padding:0 6px}
 .party .tiles{gap:6px}.party .tile{flex:0 1 104px;width:auto;min-width:0;white-space:nowrap}#res .lv{margin-bottom:16px}.party .tile div{height:70px}.party .tile b{font-size:40px;inset-block-start:16px}.party .tile .t{height:52px;top:-20px}#res.party .big{font-size:min(15vw,70px)}
 .lv b{display:block;font:400 23px/1.05 Dai,serif}.ask small{display:block;font:15px/1.4 Hon,sans-serif;color:var(--tsuno);margin-top:2px}.cl em{white-space:nowrap}
-.cl.low{opacity:.28}.cl.tr b,.cl.tr{color:var(--inazuma)}.cl.tr .c{filter:brightness(1.3) drop-shadow(0 0 9px #ffe566)}#psetup .num{font-size:30px}#psetup .row{min-height:64px}
+.cl.low{opacity:.28}.cl.tr b,.cl.tr{color:var(--inazuma)}.cl.tr .c{filter:brightness(1.3) drop-shadow(0 0 9px #ffe566)}#psetup .num{font-size:30px}#pick.party .main{position:sticky;bottom:0;z-index:5;flex:none}#psetup .row{min-height:64px}
 /* 勝負 */
 #cover .who{font:400 42px/1.25 Dai,serif;overflow-wrap:anywhere}
 .hide{position:absolute!important;left:50%;top:13%;width:min(84%,38dvh);aspect-ratio:1;translate:-50% 0;pointer-events:none}.hide img{position:absolute}.hide .t{width:82%;left:8%;top:-4%}.hide .c{width:112%;left:-6%;top:42%}#cover.oni .hide{display:none}
@@ -94,7 +94,7 @@ h2{font-size:36px}
 #flash{position:fixed;inset:0;background:#fff8d2;opacity:0;pointer-events:none}#flash.f{animation:fl .9s linear}@keyframes fl{0%{opacity:1}35%{opacity:0}45%{opacity:.75}100%{opacity:0}}
 dialog{margin:auto;width:min(340px,88vw);border:0;border-radius:16px;background:#22304a;color:var(--tsuno);padding:24px}dialog::backdrop{background:#080d18cc}dialog h2{font-size:25px;margin-bottom:8px}dialog p{color:var(--usu);margin-bottom:18px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media(max-height:640px){#cover .hide{width:30dvh}.score .num{font-size:36px}#res .big{font-size:42px}.tile div{height:78px}.tile{width:122px}.tile b{font-size:40px;top:24px;inset-block-start:24px}.zap b{font-size:48px}.cl.sel b{font-size:44px}.ask{font-size:21px;margin-top:4px}.grid{min-height:280px}.party .grid{min-height:226px;margin:2px 0 8px}.party .ask{font-size:19px}.party .ask small{font-size:14px}#pick.party .main{min-height:50px;padding:6px}#pick.party{padding-block:8px}#pick.party .many>div{display:grid;grid-template-columns:auto 1fr;align-items:center;padding:2px 5px;column-gap:4px}#pick.party .many span,#pick.party .many small{grid-column:1/-1;font-size:13px;line-height:1.15;min-height:0}#pick.party .many b{font-size:17px}#pick.party .many i{height:14px;padding:0}#pick.party .many svg{height:12px}.party .cl b{font-size:25px}.party .cl.sel b{font-size:34px}}
+@media(max-height:640px){#cover .hide{width:30dvh}.score .num{font-size:36px}#res .big{font-size:42px}.tile div{height:78px}.tile{width:122px}.tile b{font-size:40px;top:24px;inset-block-start:24px}.zap b{font-size:48px}.cl.sel b{font-size:44px}.ask{font-size:21px;margin-top:4px}.grid{min-height:280px}.party .grid{margin:2px 0 8px}.party .ask{font-size:19px}.party .ask small{font-size:14px}#pick.party .main{min-height:50px;padding:6px}#pick.party{padding-block:8px}#pick.party .many>div{display:grid;grid-template-columns:auto 1fr;align-items:center;padding:2px 5px;column-gap:4px}#pick.party .many span,#pick.party .many small{grid-column:1/-1;font-size:13px;line-height:1.15;min-height:0}#pick.party .many b{font-size:17px}#pick.party .many i{height:14px;padding:0}#pick.party .many svg{height:12px}.party .cl b{font-size:25px}.party .cl.sel b{font-size:34px}}
 </style></head><body>
 <section class="s art" id="home"><h1>鬼とツバメ</h1><p class="lead mid">雷を落とす鬼。雲に隠れるツバメ。</p>
 <div class="two"><button class="main" id="bStart">2人で<small>点取り勝負</small></button><button class="main" id="bParty">3人以上で<small>みんなで点取り</small></button></div><button class="sub" id="bResume" hidden>前の勝負の続きから</button><button class="sub" id="bRules">遊び方</button></section>
@@ -111,9 +111,9 @@ dialog{margin:auto;width:min(340px,88vw);border:0;border-radius:16px;background:
 <li>ツバメは順番に、みんなの前で雲を1つずつ取ります。宣言の雲に入ってうそを見破れば、点は2倍です。</li>
 <li>人が取った雲にも、2人目まで相乗りできます。無事なら点は半分ずつ（端数は切り捨て）、雷なら2人とも<span class="biri">ビリビリ</span>です。</li>
 <li>点が入るのはツバメだけです。鬼は雷を当てて、ほかの人を0点に戻します。</li>
-<li>全員がひと回り鬼をするたびに、雷が1発増えます。雲が足りなくなったら全部もどります。</li>
+<li>全員がひと回り鬼をするたびに、雷が1発増えます。消えた雲はもどりません。</li>
 <li>決めた回数<span class="biri">ビリビリ</span>した人は脱落し、鬼の相談役になります。</li>
-<li>決めた点数に届いて首位の人か、最後まで残った1人が勝ちです。</li></ol>
+<li>決めた点数に届いて首位の人か、最後まで残った1人が勝ちです。雲がツバメの人数より少なくなったら、そこで終わり。点数の多い人が勝ちです。</li></ol>
 <button class="main" data-back>わかった</button></section>
 
 <section class="s top" id="setup" data-noptr><button class="back" data-back>戻る</button><h2>勝負の決まり</h2>
