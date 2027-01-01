@@ -3,10 +3,12 @@ const $ = (q, e = document) => e.querySelector(q), $$ = (q, e = document) => [..
 const KEY = 'oni-tsubame:';
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(KEY + k)) || d; } catch { return d; } };
 const save = (k, v) => { try { v === null ? localStorage.removeItem(KEY + k) : localStorage.setItem(KEY + k, JSON.stringify(v)); } catch {} };
-const LIM = { goal: [10, 60], max: [1, 5], inn: [3, 10], P: [3, 8], life: [1, 5], N: [12, 24] };
+const LIM = { goal: [10, 60], max: [1, 5], inn: [3, 10], P: [3, 8], life: [1, 5], N: [12, 24], pg: [40, 200] };
 const old = load('opt', {});
 if (!old.v && old.goal === 30) delete old.goal;      // 初めの点数を30→40に変えた（2027-01-01）。前の初期値のまま残っている端末も40に
-const opt = Object.assign({ goal: 40, max: 3, inn: 8, zero: true, snd: true, names: ['', ''], P: 4, life: 2, N: 16, gold: true, pn: [] }, old, { v: 2 });
+const opt = Object.assign({ goal: 40, max: 3, inn: 8, zero: true, snd: true, names: ['', ''], P: 4, life: 2, N: 12, pg: 60, pn: [] }, old, { v: 3 });
+if (old.v === 2 && old.P) Object.assign(opt, { N: [12, 16, 20][opt.P < 5 ? 0 : opt.P < 7 ? 1 : 2], pg: [60, 100, 120][opt.P < 5 ? 0 : opt.P < 7 ? 1 : 2] });   // 前の生き残り勝負の雲の数は引き継がない
+{ const s = load('game', null); if (s && s.m && s.v !== 2) save('game', null); }   // 前の生き残り勝負の途中は続けられない
 const NOEND = 10;   // 回数の設定が10＝上限なし
 const inning = s => `${(s.half >> 1) + 1}回${s.half % 2 ? '裏' : '表'}`, ofInn = s => s.inn < NOEND ? (s.half >> 1) + 1 === s.inn ? '最終回' : `全${s.inn}回` : '回数の上限なし';
 let g = null, cur = 'home', sel = 0, timers = [];
@@ -172,7 +174,7 @@ $$('[data-back]').forEach(b => b.onclick = () => history.back());
 function begin(s) { g = s; if (!g.m && !g.log) Object.assign(g, { inn: NOEND, half: g.oni, log: [[], []] }); persist(); audio(); wake(); enter(); }
 $('#bGo').onclick = () => { history.replaceState({ s: 'game' }, ''); begin(newGame(opt)); };
 $('#bResume').onclick = () => { const s = load('game', null); if (s) { history.pushState({ s: 'game' }, ''); begin(s); } };
-$('#bTake').onclick = pick;
+$('#bTake').onclick = () => g.m ? pTake() : pick();
 $('#pick .grid').onclick = e => { const b = e.target.closest('.cl'); if (!b || b.disabled) return; if (g.m) return pTap(b); sel = +b.dataset.n; $$('.cl').forEach(c => { c.classList.toggle('sel', c === b); c.setAttribute('aria-pressed', c === b); }); pickBtn(); };
 $('#bPick').onclick = () => {
   if (g.m) return pDone();
