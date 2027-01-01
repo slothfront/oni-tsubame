@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#101a2c">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-@font-face{font-family:Dai;src:url(font/dai-v11.woff2) format('woff2');font-display:swap}
-@font-face{font-family:Hon;src:url(font/hon-v11.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Dai;src:url(font/dai-v12.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Hon;src:url(font/hon-v12.woff2) format('woff2');font-display:swap}
 :root{--yoru:#101a2c;--kumo:#2b3a55;--tsuno:#f4ecd8;--inazuma:#ffe566;--usu:#b9c6da;color-scheme:dark}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html{overscroll-behavior-y:none}
@@ -110,9 +110,9 @@ dialog{margin:auto;width:min(340px,88vw);border:0;border-radius:16px;background:
 <li>決めた点数に先に届けば勝ち。決めた回数<span class="biri">ビリビリ</span>したら負け。最後の回の裏が終わるか、雲が残り1つになったら、点数の多いほうが勝ちです。</li></ol><h3>3〜5人で（みんなで点取り）</h3><p class="lead">2人のときと同じで、無事なら番号が点になって雲が消えます。違うのは次のところです。</p><ol>
 <li>鬼は1人、ほかは全員ツバメ。全員が1回ずつ鬼をしたら1周で、3周で終わりです。</li>
 <li>鬼は雷の雲をこっそり決めたあと、高い雲を1つ「ここに落とす」と宣言します。うそでもかまいません。前回と同じ番号は宣言できません。</li>
-<li>ツバメは順番に、みんなの前で雲を1つずつ取ります。宣言の雲は大勝負。うそなら点は2倍、本当なら0点に戻ります。</li>
+<li>ツバメは順番に、みんなの前で雲を1つずつ取ります。宣言の雲に入ってうそを見破れば、点は2倍です。</li>
 <li>人が取った雲にも、2人目まで相乗りできます。無事なら点は半分ずつ（端数は切り捨て）、雷なら2人とも<span class="biri">ビリビリ</span>です。</li>
-<li>点が入るのはツバメだけです。ほかの雲で<span class="biri">ビリビリ</span>したら、点は半分（端数は切り捨て）になります。</li>
+<li>点が入るのはツバメだけです。<span class="biri">ビリビリ</span>したら、点は半分（端数は切り捨て）になります。</li>
 <li>点は1周目が1倍、2周目が2倍、3周目が3倍。雷は2周目から2発になります（3人のときは3周目だけ2発）。</li>
 <li>決めた回数<span class="biri">ビリビリ</span>した人は脱落します。でも毎回「だれが落ちるか」を予想でき、当たれば命1つで復活します。点は残ります。</li>
 <li>3周が終わって点数のいちばん多い人が勝ちです。途中で最後の1人になるか、雲が足りなくなったときは、そこで終わりです。</li></ol>
@@ -134,7 +134,7 @@ dialog{margin:auto;width:min(340px,88vw);border:0;border-radius:16px;background:
 <div class="row"><div>脱落する<span class="biri">ビリビリ</span><small>この回数で脱落</small></div><div class="step"><button data-k="life" data-d="-1" aria-label="命を減らす">−</button><div class="num" id="vlife"></div><button data-k="life" data-d="1" aria-label="命を増やす">＋</button></div></div>
 <div class="row"><div>雲の数<small>人数で自動</small></div><div class="step"><button data-k="N" data-d="-4" aria-label="雲を減らす">−</button><div class="num" id="vN"></div><button data-k="N" data-d="4" aria-label="雲を増やす">＋</button></div></div>
 <div class="row"><div id="lt">後半ほど高得点<small>1周目1倍・2周目2倍・3周目3倍</small></div><button class="sw" role="switch" data-t="stage" aria-labelledby="lt"></button></div>
-<div class="row"><div id="lb">鬼の宣言<small>うそなら2倍、本当なら0点</small></div><button class="sw" role="switch" data-t="bluff" aria-labelledby="lb"></button></div>
+<div class="row"><div id="lb">鬼の宣言<small>うそを見破れば点が2倍</small></div><button class="sw" role="switch" data-t="bluff" aria-labelledby="lb"></button></div>
 <div class="row"><div id="ls2">音を鳴らす<small>太鼓と雷の音</small></div><button class="sw" role="switch" data-t="snd" aria-labelledby="ls2"></button></div>
 <button class="main" id="bPGo">勝負を始める</button></section>
 
