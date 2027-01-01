@@ -6,9 +6,10 @@ const save = (k, v) => { try { v === null ? localStorage.removeItem(KEY + k) : l
 const LIM = { goal: [10, 60], max: [1, 5], inn: [3, 10], P: [3, 8], life: [1, 5], N: [12, 24], pg: [40, 200] };
 const old = load('opt', {});
 if (!old.v && old.goal === 30) delete old.goal;      // 初めの点数を30→40に変えた（2027-01-01）。前の初期値のまま残っている端末も40に
-const opt = Object.assign({ goal: 40, max: 3, inn: 8, zero: true, snd: true, names: ['', ''], P: 4, life: 3, N: 12, pg: 60, bluff: true, pn: [] }, old, { v: 4 });
+const opt = Object.assign({ goal: 40, max: 3, inn: 8, zero: true, snd: true, names: ['', ''], P: 4, life: 3, N: 12, pg: 60, bluff: true, pn: [] }, old, { v: 5 });
+if (old.v === 3 || old.v === 4) { if (opt.P > 6 && opt.pg === 120) opt.pg = 100; else if (opt.P > 4 && opt.P < 7 && opt.pg === 100) opt.pg = 80; }   // 相乗りで長くなるぶん初めの点数を下げた
 if (old.v === 3 && old.life === 2) opt.life = 3;      // 初めの回数を2人用と同じ3回に
-if (old.v === 2 && old.P) Object.assign(opt, { N: [12, 16, 20][opt.P < 5 ? 0 : opt.P < 7 ? 1 : 2], pg: [60, 100, 120][opt.P < 5 ? 0 : opt.P < 7 ? 1 : 2] });   // 前の生き残り勝負の雲の数は引き継がない
+if (old.v === 2 && old.P) Object.assign(opt, { N: [12, 16, 20][opt.P < 5 ? 0 : opt.P < 7 ? 1 : 2], pg: [60, 80, 100][opt.P < 5 ? 0 : opt.P < 7 ? 1 : 2] });   // 前の生き残り勝負の雲の数は引き継がない
 { const s = load('game', null); if (s && s.m && s.v !== 3) save('game', null); }   // 前の生き残り勝負の途中は続けられない
 const NOEND = 10;   // 回数の設定が10＝上限なし
 const inning = s => `${(s.half >> 1) + 1}回${s.half % 2 ? '裏' : '表'}`, ofInn = s => s.inn < NOEND ? (s.half >> 1) + 1 === s.inn ? '最終回' : `全${s.inn}回` : '回数の上限なし';

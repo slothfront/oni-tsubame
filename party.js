@@ -1,7 +1,7 @@
 'use strict';
 /* 3人以上の点取り勝負。game.js のあとに読む。
    2人用と同じ形（番号が点・無事なら雲が消える・当たると0点・決めた回数で脱落）を人数ぶんに広げたもの。
-   足したもの：ツバメは順番に取る／全員がひと回り鬼をするたび雷＋1／鬼の宣言（設定で切れる）。
+   足したもの：ツバメは順番に取る／相乗り（1つの雲に2人まで・点は半分ずつ・端数切り捨て）／全員がひと回り鬼をするたび雷＋1／鬼の宣言（設定で切れる）。
    宣言＝残った雲の高いほう半分から1つ「ここに落とす」と言う（うそでもよい）。その雲が無事なら2倍。
    高いほうに限るのは、自由にすると「1番」とうそを言い続けるのが最善になり、読み合いが消えるため（2027-01-01に計算で確かめた） */
 const MAXB = 5, san = a => a.map(n => n + 'さん').join('と');
@@ -23,12 +23,13 @@ function deal(s) {                       // 次の番の支度：鬼・雷の数
   s.trap = []; s.say = 0; s.pick = {}; s.k = 0; s.phase = 'pOni';
 }
 const canSay = (s, n) => s.left.includes(n) && s.left.indexOf(n) >= s.left.length >> 1, worth = (s, n) => n * (n === s.say ? 2 : 1);
+const riders = (s, n) => s.order.filter(i => s.pick[i] === n), SEAT = 2;
 function judgeParty(s) {
   s.hit = s.order.filter(i => s.trap.includes(s.pick[i])); s.got = Array(s.P).fill(0);
   if (s.bluff) { s.truth = s.trap.includes(s.say); (s.truth ? s.yes : s.no)[s.oni]++; }
   s.order.forEach(i => {
     const n = s.pick[i];
-    if (s.hit.includes(i)) { s.f[i]--; s.pts[i] = 0; } else { s.got[i] = worth(s, n); s.left = s.left.filter(x => x !== n); }
+    if (s.hit.includes(i)) { s.f[i]--; s.pts[i] = 0; } else { s.got[i] = Math.floor(worth(s, n) / riders(s, n).length); s.left = s.left.filter(x => x !== n); }
   });
   s.got.forEach((v, i) => { s.pts[i] += v; });
   s.out = s.hit.filter(i => s.f[i] <= 0);
@@ -59,17 +60,17 @@ function pCover() {
 function pPick() {
   const ph = g.phase, o = ph === 'pOni', y = ph === 'pSay', G = $('#pick .grid'); sel = 0; if (o) g.trap = [];
   $('#pick').className = 's party ' + (o ? 'oni' : y ? 'say' : 'tori'); show('pick'); lives(PS);
-  const rows = g.N === 12 ? 4 : g.N / 4, cols = g.N / rows, by = n => g.order.find(i => g.pick[i] === n);
+  const rows = g.N === 12 ? 4 : g.N / 4, cols = g.N / rows;
   G.style.gridTemplate = `repeat(${rows},1fr)/repeat(${cols},1fr)`; G.style.setProperty('--w', `${56 / rows}dvh`);
   const note = document.createElement('small');
   note.textContent = o ? 'まだ相手には見せないでください' : y ? 'うそでもかまいません。残った雲の高いほう半分から選べます' : !g.bluff ? `雷は${g.b}発。` + (g.k ? '' : 'スマホは真ん中に置いてください') : `鬼の宣言は${g.say}番（うそなら${g.say * 2}点）` + (g.yes[g.oni] + g.no[g.oni] ? `。これまで本当${g.yes[g.oni]}・うそ${g.no[g.oni]}` : '');
   $('#pick .ask').replaceChildren(o ? `どの雲に雷を落とす？（${g.b}個）` : y ? 'どこに落とすと宣言する？' : `${g.names[g.order[g.k]]}さん、どの雲に隠れる？`, note);
   G.replaceChildren(...Array.from({ length: g.N }, (_, j) => {
-    const n = j + 1, b = document.createElement('button'), w = o || y ? undefined : by(n), on = g.left.includes(n), sy = !o && !y && n === g.say, tr = y && g.trap.includes(n);
-    b.className = 'cl' + (on ? '' : ' gone') + (w !== undefined ? ' tk' : '') + (sy ? ' au' : '') + (tr ? ' tr' : '') + (y && !canSay(g, n) ? ' low' : ''); b.disabled = !on || w !== undefined || (y && !canSay(g, n)); b.dataset.n = n;
-    b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', `${n}番の雲` + (sy ? '（鬼が宣言した雲。無事なら2倍）' : tr ? '（雷を落とす）' : '') + (w !== undefined ? ` ${g.names[w]}さん` : ''));
+    const n = j + 1, b = document.createElement('button'), w = o || y ? [] : riders(g, n), full = w.length >= SEAT, on = g.left.includes(n), sy = !o && !y && n === g.say, tr = y && g.trap.includes(n);
+    b.className = 'cl' + (on ? '' : ' gone') + (w.length ? ' tk' : '') + (full ? ' full' : '') + (sy ? ' au' : '') + (tr ? ' tr' : '') + (y && !canSay(g, n) ? ' low' : ''); b.disabled = !on || full || (y && !canSay(g, n)); b.dataset.n = n;
+    b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', `${n}番の雲` + (sy ? '（鬼が宣言した雲。無事なら2倍）' : tr ? '（雷を落とす）' : '') + (w.length ? ` ${san(w.map(i => g.names[i]))}` + (full ? '（満員）' : '（相乗りできる）') : ''));
     b.innerHTML = `<img class="t" src="img/swallow.webp" alt=""><img class="c" src="img/cloud${MAP[j % 12]}.webp" alt=""><b>${n}</b>` + (sy ? '<em>宣言 2倍</em>' : tr ? '<em>雷</em>' : '');
-    if (w !== undefined) b.append(Object.assign(document.createElement('u'), { textContent: g.names[w] }));
+    if (w.length) b.append(Object.assign(document.createElement('u'), { textContent: w.map(i => g.names[i]).join('・') }));
     return b;
   }));
   pBtn();
@@ -78,7 +79,7 @@ function pBtn() {
   const b = $('#bPick'), o = g.phase === 'pOni', r = g.b - g.trap.length;
   b.disabled = o ? r > 0 : !sel;
   b.textContent = o ? (r ? `あと${r}個選んでください` : g.b > 3 ? `${g.b}個の雲に雷を落とす` : `${g.trap.slice().sort((x, y) => x - y).join('・')}番に雷を落とす`)
-    : g.phase === 'pSay' ? (sel ? `「${sel}番に落とす」と宣言` : '雲を選んでください') : sel ? `${sel}番に隠れる` + (sel === g.say ? `（${sel * 2}点）` : '') : '雲を選んでください';
+    : g.phase === 'pSay' ? (sel ? `「${sel}番に落とす」と宣言` : '雲を選んでください') : sel && riders(g, sel).length ? `${sel}番に相乗り（${Math.floor(worth(g, sel) / 2)}点ずつ）` : sel ? `${sel}番に隠れる` + (sel === g.say ? `（${sel * 2}点）` : '') : '雲を選んでください';
 }
 function pTap(b) {
   const n = +b.dataset.n, o = g.phase === 'pOni';
@@ -136,6 +137,6 @@ function drawParty() {
   }));
   drawOpt();
 }
-$$('[data-k=P]').forEach(b => b.addEventListener('click', () => { const k = opt.P < 5 ? 0 : opt.P < 7 ? 1 : 2; opt.N = [12, 16, 20][k]; opt.pg = [60, 100, 120][k]; save('opt', opt); drawParty(); }));
+$$('[data-k=P]').forEach(b => b.addEventListener('click', () => { const k = opt.P < 5 ? 0 : opt.P < 7 ? 1 : 2; opt.N = [12, 16, 20][k]; opt.pg = [60, 80, 100][k]; save('opt', opt); drawParty(); }));
 $('#bParty').onclick = () => { drawParty(); open('psetup'); };
 $('#bPGo').onclick = () => { history.replaceState({ s: 'game' }, ''); begin(newParty(opt, Math.random() * opt.P | 0)); };
