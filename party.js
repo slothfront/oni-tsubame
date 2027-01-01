@@ -3,7 +3,7 @@
    2人用と同じ形（番号が点・無事なら雲が消える・当たると点が半分・決めた回数で脱落）を人数ぶんに広げたもの。
    足したもの：ツバメは順番に取る／相乗り（1つの雲に2人まで・点は半分ずつ・端数は繰り上げ）／鬼の宣言（設定で切れる）／予想して復活。
    全員が1回ずつ鬼をしたら1周。点は1周目1倍・2周目2倍・3周目3倍、雷は2周目から2発（3人のときは3周目だけ2発）、3周で終わり。
-   2027-01-01の試し遊び（フジ子とGemini）で直したこと：当たると0点→半分（全員0点で終わった）／雷3発は多すぎて読み合いにならない→2発まで／同じ番号を続けて宣言できない・脱落した人は「だれが落ちるか」を当てれば命1つで復活
+   2027-01-01の試し遊び（フジ子とGemini）で直したこと：当たると0点→半分（全員0点で終わった）／雷3発は多すぎて読み合いにならない→2発まで／同じ番号を続けて宣言できない・脱落した人は「だれに雷が落ちるか」を当てれば命1つで復活
    宣言＝残った雲の高いほう半分から1つ「ここに落とす」と言う（うそでもよい）。その雲が無事なら2倍（落ちたらほかの雲と同じで半分。0点にすると怖くて入れず、試し遊びの評価が下がった）。
    高いほうに限るのは、自由にすると「1番」とうそを言い続けるのが最善になり、読み合いが消えるため（2027-01-01に計算で確かめた） */
 const LAPS = 3, san = a => a.map(n => n + 'さん').join('と');
@@ -87,7 +87,7 @@ function pPick() {
 }
 function pBtn() {
   const b = $('#bPick'), o = g.phase === 'pOni', r = g.b - g.trap.length;
-  if (g.phase === 'pBet') { b.disabled = !sel; b.textContent = sel ? `${g.names[sel - 1]}さんが落ちると予想` : '1人選んでください'; return; }
+  if (g.phase === 'pBet') { b.disabled = !sel; b.textContent = sel ? `${g.names[sel - 1]}さんに落ちると予想` : '1人選んでください'; return; }
   b.disabled = o ? r > 0 : !sel;
   b.textContent = o ? (r ? `あと${r}個選んでください` : g.b > 3 ? `${g.b}個の雲に雷を落とす` : `${g.trap.slice().sort((x, y) => x - y).join('・')}番に雷を落とす`)
     : g.phase === 'pSay' ? (sel ? `「${sel}番に落とす」と宣言` : '雲を選んでください') : sel && riders(g, sel).length ? `${sel}番に相乗り（${Math.ceil(worth(g, sel) / 2)}点ずつ）` : sel ? `${sel}番に隠れる` + (worth(g, sel) > sel ? `（${worth(g, sel)}点）` : '') : '雲を選んでください';
@@ -107,11 +107,11 @@ function pDone() {
   if (g.k < g.order.length) { persist(); return pPick(); }
   g.k = 0; g.phase = g.dead.length ? 'pBet' : 'pCount'; persist(); audio(); enter();
 }
-function pBet() {                        // 脱落した人が「だれが落ちるか」を予想。当たれば命1つで復活
+function pBet() {                        // 脱落した人が「だれに雷が落ちるか」を予想。当たれば命1つで復活
   const d = g.dead[g.k], G = $('#pick .grid'); sel = 0;
   $('#pick').className = 's party bet'; show('pick'); lives(PS);
   G.style.gridTemplate = `repeat(${g.order.length},1fr)/1fr`; G.style.minHeight = `${g.order.length * 56}px`;
-  $('#pick .ask').replaceChildren(`${g.names[d]}さん、だれが落ちる？`, Object.assign(document.createElement('small'), { textContent: '当たれば命1つで復活します' }));
+  $('#pick .ask').replaceChildren(`${g.names[d]}さん、`, Object.assign(document.createElement('span'), { className: 'nw', textContent: 'だれに雷が落ちる？' }), Object.assign(document.createElement('small'), { textContent: '当たれば命1つで復活。だれにも落ちなければ、また次の番に予想します' }));
   G.replaceChildren(...g.order.map(i => { const b = document.createElement('button'); b.className = 'cl man'; b.dataset.n = i + 1; b.setAttribute('aria-pressed', 'false'); b.textContent = `${g.names[i]}さん（${g.pick[i]}番）`; return b; }));
   pBtn();
 }
@@ -130,13 +130,17 @@ function reveal(done) {                  // 全員の雲を並べ、太鼓の連
     if (p) d.append(Object.assign(document.createElement('b'), { textContent: p }));
     return d;
   })));
-  $('#bNext').disabled = true; $('#bHome').hidden = true; r.className = 's art party open wait'; show('res'); put('落ちるのは？', 'watch');
+  $('#bNext').disabled = true; $('#bHome').hidden = true; r.className = 's art party open wait'; show('res'); put('雷が落ちるのは？', 'watch');
   T.innerHTML = c.map(n => tile((n - 1) % 12 + 1, 'bird', '').replace(/<b>\d+/, `<b>${n}`)).join(''); label(() => '');
   [0, 450, 800, 1080, 1300, 1480, 1630, 1760].forEach((t, k) => later(() => drum(.4 + k * .08), t));
   later(() => {
     r.className = 's art party open on' + (any ? ' hit shake' : ''); put(any ? 'ビリビリ！' : '全員セーフ', any ? 'strike-v2' : 'safe');
     $$('.tile', T).forEach((t, k) => { if (g.trap.includes(c[k])) t.classList.add('zap'); });
     label(i => g.hit.includes(i) ? `${g.was[i]}→${g.pts[i]}` : `＋${g.got[i]}`);
+    $$('.tile', T).forEach((t, k) => {     // 点の計算を見せる（30×2を山分け）
+      const n = c[k], m = worth(g, n) / n, two = riders(g, n).length > 1;
+      if (!g.trap.includes(n) && (m > 1 || two)) $('span', t).prepend(Object.assign(document.createElement('div'), { className: 'calc', textContent: (m > 1 ? `${n}×${m}` : `${n}点`) + (two ? 'を山分け' : '') }));
+    });
     if (any) { f.classList.remove('f'); void f.offsetWidth; f.classList.add('f'); buzz(); thunder(); later(() => r.classList.remove('shake'), 900); } else chirp();
     later(done, any ? 3000 : 2200);
   }, 2200);
