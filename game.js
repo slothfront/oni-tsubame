@@ -106,7 +106,7 @@ function result(live) {
   };
   $('#bNext').textContent = over ? '結果を見る' : '交代して次へ'; $('#bHome').hidden = true;
   if (live && g.hit) {
-    $('#res .big').textContent = $('#res .lead').textContent = ''; r.style.backgroundImage = 'url(img/strike.jpg)';
+    $('#res .big').textContent = $('#res .lead').textContent = ''; r.style.backgroundImage = 'url(img/strike-v2.jpg)';
     r.classList.add('shake'); const f = $('#flash'); f.classList.remove('f'); void f.offsetWidth; f.classList.add('f');
     $('#bNext').disabled = true; buzz(); thunder();
     timers.push(setTimeout(() => { r.classList.remove('shake'); text(); $('#bNext').disabled = false; }, 1500));
@@ -115,7 +115,7 @@ function result(live) {
 function finish() {
   g.phase = 'end'; save('game', null);
   const r = $('#res'), w = g.win, byZap = w < 2 && g.zap[1 - w] >= g.max;
-  r.className = 's art'; r.style.backgroundImage = `url(img/${byZap ? 'strike' : 'safe'}.jpg)`; show('res'); score($('#res .score'));
+  r.className = 's art'; r.style.backgroundImage = `url(img/${byZap ? 'strike-v2' : 'safe'}.jpg)`; show('res'); score($('#res .score'));
   $('#res .big').textContent = w === 2 ? '引き分け' : '勝負あり';
   $('#res .lead').textContent = w === 2 ? '点数もビリビリも同じでした。' : `${g.names[w]}さんの勝ち。` + (byZap ? `${g.names[1 - w]}さんがビリビリ${g.max}回。` : g.pts[w] >= g.goal ? `${g.goal}点に届きました。` : '雲が残り1つになりました。');
   $('#bNext').textContent = '鬼を入れ替えてもう一度'; $('#bNext').disabled = false; $('#bHome').hidden = false;
@@ -211,4 +211,4 @@ function pullToRefresh(onRefresh) {
 pullToRefresh(async () => { try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch {} location.reload(); });
 if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
 home();
-['strike', 'zapped', 'safe', 'watch', 'sky'].forEach(n => { new Image().src = `img/${n}.jpg`; });
+['strike-v2', 'zapped', 'safe', 'watch', 'sky'].forEach(n => { new Image().src = `img/${n}.jpg`; });

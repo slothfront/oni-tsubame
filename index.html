@@ -70,7 +70,7 @@ h2{font-size:36px}
 #count .num.go{animation:don .9s cubic-bezier(.1,.8,.2,1)}@keyframes don{from{transform:scale(1.7);opacity:0}30%{opacity:1}}
 #res .big{white-space:nowrap;font:400 min(16.5vw,84px)/1.1 Dai,serif;text-align:center;text-shadow:0 3px 20px #000}#res.hit .big{color:var(--inazuma)}
 #res .lead{text-align:center;color:var(--tsuno);margin:8px 0 14px}#res .score{margin-bottom:16px}
-#res.shake::before{opacity:.25}#res.shake .score,#res.shake .main{visibility:hidden}#res.shake{animation:sh .09s linear 9 alternate}@keyframes sh{from{transform:translate(-9px,4px)}to{transform:translate(9px,-5px)}}
+#res.shake::before{opacity:.25}#res.shake .score,#res.shake .main{visibility:hidden}#res.shake{animation:sh .09s linear 9 alternate}@keyframes sh{from{transform:translate(-9px,4px) scale(1.07)}to{transform:translate(9px,-5px) scale(1.07)}}
 #flash{position:fixed;inset:0;background:#fff8d2;opacity:0;pointer-events:none}#flash.f{animation:fl .9s linear}@keyframes fl{0%{opacity:1}35%{opacity:0}45%{opacity:.75}100%{opacity:0}}
 dialog{margin:auto;width:min(340px,88vw);border:0;border-radius:16px;background:#22304a;color:var(--tsuno);padding:24px}dialog::backdrop{background:#080d18cc}dialog h2{font-size:25px;margin-bottom:8px}dialog p{color:var(--usu);margin-bottom:18px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
