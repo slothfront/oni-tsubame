@@ -3,15 +3,16 @@ const $ = (q, e = document) => e.querySelector(q), $$ = (q, e = document) => [..
 const KEY = 'oni-tsubame:';
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(KEY + k)) || d; } catch { return d; } };
 const save = (k, v) => { try { v === null ? localStorage.removeItem(KEY + k) : localStorage.setItem(KEY + k, JSON.stringify(v)); } catch {} };
-const LIM = { goal: [10, 60], max: [1, 5], inn: [3, 10], P: [3, 8], life: [1, 5], N: [12, 40], pg: [40, 300] };
+const LIM = { goal: [10, 60], max: [1, 5], inn: [3, 10], P: [3, 5], life: [1, 5], N: [12, 40], pg: [40, 300] };
 const old = load('opt', {});
 if (!old.v && old.goal === 30) delete old.goal;      // 初めの点数を30→40に変えた（2027-01-01）。前の初期値のまま残っている端末も40に
-const opt = Object.assign({ goal: 40, max: 3, inn: 8, zero: true, snd: true, names: ['', ''], P: 4, life: 3, N: 24, pg: 200, stage: true, bluff: true, pn: [] }, old, { v: 8 });
+const opt = Object.assign({ goal: 40, max: 3, inn: 8, zero: true, snd: true, names: ['', ''], P: 4, life: 3, N: 32, pg: 300, stage: true, bluff: true, pn: [] }, old, { v: 9 });
 if (old.v === 3 || old.v === 4) { if (opt.P > 6 && opt.pg === 120) opt.pg = 100; else if (opt.P > 4 && opt.P < 7 && opt.pg === 100) opt.pg = 80; }   // 相乗りで長くなるぶん初めの点数を下げた
 if (old.v === 3 && old.life === 2) opt.life = 3;      // 初めの回数を2人用と同じ3回に
-const AUTO = { 3: [20, 160], 4: [24, 200], 5: [28, 200], 6: [32, 240], 7: [36, 240], 8: [40, 280] };   // 3人以上：人数→[雲の数, 勝ちになる点数]。雲はもどらないので人数ぶん多くする
-if (old.P && old.v < 8) [opt.N, opt.pg] = AUTO[opt.P];
-{ const s = load('game', null); if (s && s.m && s.v !== 3) save('game', null); }   // 前の生き残り勝負の途中は続けられない
+const AUTO = { 3: [24, 250], 4: [32, 300], 5: [40, 350] };   // 3人以上：人数→[雲の数, 勝ちになる点数]。雲はもどらないので人数ぶん多くする
+if (opt.P > 5) opt.P = 5;      // 3〜5人に絞った（2027-01-01）
+if (old.P && old.v < 9) [opt.N, opt.pg] = AUTO[opt.P];
+{ const s = load('game', null); if (s && s.m && s.v !== 4) save('game', null); }   // 前の生き残り勝負の途中は続けられない
 const NOEND = 10;   // 回数の設定が10＝上限なし
 const inning = s => `${(s.half >> 1) + 1}回${s.half % 2 ? '裏' : '表'}`, ofInn = s => s.inn < NOEND ? (s.half >> 1) + 1 === s.inn ? '最終回' : `全${s.inn}回` : '回数の上限なし';
 let g = null, cur = 'home', sel = 0, timers = [];

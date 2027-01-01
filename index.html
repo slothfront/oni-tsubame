@@ -2,13 +2,13 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>鬼とツバメ</title>
-<meta name="description" content="鬼が雷を落とす雲を避けて、ツバメが雲に隠れる読み合いゲーム。2人から8人まで">
-<meta name="claude:search" content="鬼とツバメ。1台のスマホを渡し合って2人から8人で遊ぶ読み合いゲーム。鬼が12個の雲のどれに雷を落とすか決め、ツバメが隠れる雲を選ぶ。三、二、一のあと、雷の雲なら光と音と振動で知らせる。夜の嵐の絵。">
+<meta name="description" content="鬼が雷を落とす雲を避けて、ツバメが雲に隠れる読み合いゲーム。2人から5人まで">
+<meta name="claude:search" content="鬼とツバメ。1台のスマホを渡し合って2人から5人で遊ぶ読み合いゲーム。鬼が12個の雲のどれに雷を落とすか決め、ツバメが隠れる雲を選ぶ。三、二、一のあと、雷の雲なら光と音と振動で知らせる。夜の嵐の絵。">
 <meta name="theme-color" content="#101a2c">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-@font-face{font-family:Dai;src:url(font/dai-v9.woff2) format('woff2');font-display:swap}
-@font-face{font-family:Hon;src:url(font/hon-v9.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Dai;src:url(font/dai-v10.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Hon;src:url(font/hon-v10.woff2) format('woff2');font-display:swap}
 :root{--yoru:#101a2c;--kumo:#2b3a55;--tsuno:#f4ecd8;--inazuma:#ffe566;--usu:#b9c6da;color-scheme:dark}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html{overscroll-behavior-y:none}
@@ -74,7 +74,7 @@ h2{font-size:36px}
 /* 3人以上 */
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two small{display:block;font:15px/1.5 Hon,sans-serif}.two .main{padding:10px 4px}
 #rules h3{font:400 23px/1.3 Dai,serif;color:var(--inazuma);margin:0 0 12px}#pnames{margin-top:12px}
-.lv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:none}.lv:not(.many){grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:1fr}
+.lv{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;flex:none}.lv:not(.many){grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:1fr}
 .lv>div{min-width:0;background:#101a2ccc;border-radius:8px;padding:4px 6px 3px;text-align:center;line-height:1.25}.lv span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}.lv i{min-width:0;display:flex;justify-content:center;gap:2px;height:20px;padding:2px 0}.lv svg{height:16px;min-width:0;flex:0 1 17px;fill:var(--inazuma);stroke:var(--inazuma);stroke-width:1.5}.lv .no{fill:none;stroke:#8d9bb3}.lv .now svg{fill:#1a2136;stroke:#1a2136}.lv .now .no{fill:none}.lv .now small{color:#1a2136}
 .lv small{display:block;font-size:13px;min-height:17px;white-space:nowrap;color:var(--usu)}.lv .now{background:var(--inazuma);color:#1a2136}.lv .hitp{outline:2px solid var(--inazuma)}.lv .hitp small{color:var(--inazuma)}.lv .dead span{color:var(--usu);text-decoration:line-through}
 #pick.party .lv{margin-inline:4px}.party .cl .c{width:min(118%,var(--w))}.party .cl b{font-size:29px}.party .cl.sel b{font-size:42px}
@@ -83,6 +83,8 @@ h2{font-size:36px}
 .party .tiles{gap:6px}.party .tile{flex:0 1 104px;width:auto;min-width:0;white-space:nowrap}#res .lv{margin-bottom:16px}.party .tile div{height:70px}.party .tile b{font-size:40px;inset-block-start:16px}.party .tile .t{height:52px;top:-20px}#res.party .big{font-size:min(15vw,70px)}
 .lv b{display:block;font:400 23px/1.05 Dai,serif}.ask small{display:block;font:15px/1.4 Hon,sans-serif;color:var(--tsuno);margin-top:2px}.cl em{white-space:nowrap}
 .cl.low{opacity:.28}.cl.tr b,.cl.tr{color:var(--inazuma)}.cl.tr .c{filter:brightness(1.3) drop-shadow(0 0 9px #ffe566)}#psetup .num{font-size:30px}#pick.party .main{position:sticky;bottom:0;z-index:5;flex:none}#psetup .row{min-height:64px}
+.cl.man{display:block;font:400 24px/1.2 Dai,serif;background:#101a2ccc;border-radius:12px;margin:5px 10px;max-height:84px}.cl.man.sel{background:var(--inazuma);color:#1a2136}.cl.man::after{content:none!important}#pick.bet{background-image:linear-gradient(#101a2c66,#101a2caa),url(img/sky.jpg)}
+.lv small{white-space:pre-line}
 /* 勝負 */
 #cover .who{font:400 42px/1.25 Dai,serif;overflow-wrap:anywhere}
 .hide{position:absolute!important;left:50%;top:13%;width:min(84%,38dvh);aspect-ratio:1;translate:-50% 0;pointer-events:none}.hide img{position:absolute}.hide .t{width:82%;left:8%;top:-4%}.hide .c{width:112%;left:-6%;top:42%}#cover.oni .hide{display:none}
@@ -97,7 +99,7 @@ dialog{margin:auto;width:min(340px,88vw);border:0;border-radius:16px;background:
 @media(max-height:640px){#cover .hide{width:30dvh}.score .num{font-size:36px}#res .big{font-size:42px}.tile div{height:78px}.tile{width:122px}.tile b{font-size:40px;top:24px;inset-block-start:24px}.zap b{font-size:48px}.cl.sel b{font-size:44px}.ask{font-size:21px;margin-top:4px}.grid{min-height:280px}.party .grid{margin:2px 0 8px}.party .ask{font-size:19px}.party .ask small{font-size:14px}#pick.party .main{min-height:50px;padding:6px}#pick.party{padding-block:8px}#pick.party .many>div{display:grid;grid-template-columns:auto 1fr;align-items:center;padding:2px 5px;column-gap:4px}#pick.party .many span,#pick.party .many small{grid-column:1/-1;font-size:13px;line-height:1.15;min-height:0}#pick.party .many b{font-size:17px}#pick.party .many i{height:14px;padding:0}#pick.party .many svg{height:12px}.party .cl b{font-size:25px}.party .cl.sel b{font-size:34px}}
 </style></head><body>
 <section class="s art" id="home"><h1>鬼とツバメ</h1><p class="lead mid">雷を落とす鬼。雲に隠れるツバメ。</p>
-<div class="two"><button class="main" id="bStart">2人で<small>点取り勝負</small></button><button class="main" id="bParty">3人以上で<small>みんなで点取り</small></button></div><button class="sub" id="bResume" hidden>前の勝負の続きから</button><button class="sub" id="bRules">遊び方</button></section>
+<div class="two"><button class="main" id="bStart">2人で<small>点取り勝負</small></button><button class="main" id="bParty">3〜5人で<small>みんなで点取り</small></button></div><button class="sub" id="bResume" hidden>前の勝負の続きから</button><button class="sub" id="bRules">遊び方</button></section>
 
 <section class="s top" id="rules" data-noptr><button class="back" data-back>戻る</button><h2>遊び方</h2><h3>2人で（点取り勝負）</h3><ol>
 <li>鬼が、12個の雲からどれに雷を落とすかを決めます。相手には見せません。</li>
@@ -105,16 +107,15 @@ dialog{margin:auto;width:min(340px,88vw);border:0;border-radius:16px;background:
 <li>三、二、一。雷の雲だったら、スマホが振動して<span class="biri">ビリビリ</span>1回。</li>
 <li>無事なら、雲の番号がそのまま得点になり、その雲は消えます。</li>
 <li>鬼とツバメを交代します。数え方は野球と同じで、表と裏で1回。初めは8回までです。</li>
-<li>決めた点数に先に届けば勝ち。決めた回数<span class="biri">ビリビリ</span>したら負け。最後の回の裏が終わるか、雲が残り1つになったら、点数の多いほうが勝ちです。</li></ol><h3>3人以上で（みんなで点取り）</h3><p class="lead">2人のときと同じで、無事なら番号が点になって雲が消え、当たると0点に戻ります。違うのは次のところです。</p><ol>
-<li>鬼は1人、ほかは全員ツバメ。鬼は順番に交代します。</li>
-<li>鬼は雷の雲をこっそり決めたあと、高い雲を1つ「ここに落とす」と宣言します。うそでもかまいません。</li>
+<li>決めた点数に先に届けば勝ち。決めた回数<span class="biri">ビリビリ</span>したら負け。最後の回の裏が終わるか、雲が残り1つになったら、点数の多いほうが勝ちです。</li></ol><h3>3〜5人で（みんなで点取り）</h3><p class="lead">2人のときと同じで、無事なら番号が点になって雲が消え、当たると0点に戻ります。違うのは次のところです。</p><ol>
+<li>鬼は1人、ほかは全員ツバメ。全員が1回ずつ鬼をしたら1周で、3周で終わりです。</li>
+<li>鬼は雷の雲をこっそり決めたあと、高い雲を1つ「ここに落とす」と宣言します。うそでもかまいません。前回と同じ番号は宣言できません。</li>
 <li>ツバメは順番に、みんなの前で雲を1つずつ取ります。宣言の雲に入ってうそを見破れば、点は2倍です。</li>
 <li>人が取った雲にも、2人目まで相乗りできます。無事なら点は半分ずつ（端数は切り捨て）、雷なら2人とも<span class="biri">ビリビリ</span>です。</li>
-<li>点が入るのはツバメだけです。鬼は雷を当てて、ほかの人を0点に戻します。</li>
-<li>後の戦いほど点が高くなります。前半（1〜3戦）は1倍、中盤（4〜6戦）は2倍、終盤（7戦から）は3倍。宣言のうそを見破れば、さらに2倍です。</li>
-<li>全員がひと回り鬼をするたびに、雷が1発増えます。消えた雲はもどりません。</li>
-<li>決めた回数<span class="biri">ビリビリ</span>した人は脱落し、鬼の相談役になります。</li>
-<li>決めた点数に届いて首位の人か、最後まで残った1人が勝ちです。雲がツバメの人数より少なくなったら、そこで終わり。点数の多い人が勝ちです。</li></ol>
+<li>点が入るのはツバメだけです。鬼は雷を当てて、ほかの人の点を半分（端数は切り捨て）にします。</li>
+<li>点は1周目が1倍、2周目が2倍、3周目が3倍。雷は2周目から2発になります（3人のときは3周目だけ2発）。</li>
+<li>決めた回数<span class="biri">ビリビリ</span>した人は脱落します。でも毎回「だれが落ちるか」を予想でき、当たれば命1つで復活します。点は残ります。</li>
+<li>3周が終わって点数のいちばん多い人が勝ちです。途中で決めた点数に届いて首位になるか、最後の1人になっても勝ち。雲が足りなくなったときも、そこで終わりです。</li></ol>
 <button class="main" data-back>わかった</button></section>
 
 <section class="s top" id="setup" data-noptr><button class="back" data-back>戻る</button><h2>勝負の決まり</h2>
@@ -128,12 +129,12 @@ dialog{margin:auto;width:min(340px,88vw);border:0;border-radius:16px;background:
 <button class="main" id="bGo">勝負を始める</button></section>
 
 <section class="s top" id="psetup" data-noptr><button class="back" data-back>戻る</button><h2>みんなで点取り</h2>
-<div class="row"><div>人数<small>3人から8人まで</small></div><div class="step"><button data-k="P" data-d="-1" aria-label="人数を減らす">−</button><div class="num" id="vP"></div><button data-k="P" data-d="1" aria-label="人数を増やす">＋</button></div></div>
+<div class="row"><div>人数<small>3人から5人まで</small></div><div class="step"><button data-k="P" data-d="-1" aria-label="人数を減らす">−</button><div class="num" id="vP"></div><button data-k="P" data-d="1" aria-label="人数を増やす">＋</button></div></div>
 <div class="names" id="pnames"></div>
 <div class="row"><div>脱落する<span class="biri">ビリビリ</span><small>この回数で脱落</small></div><div class="step"><button data-k="life" data-d="-1" aria-label="命を減らす">−</button><div class="num" id="vlife"></div><button data-k="life" data-d="1" aria-label="命を増やす">＋</button></div></div>
 <div class="row"><div>雲の数<small>人数で自動</small></div><div class="step"><button data-k="N" data-d="-4" aria-label="雲を減らす">−</button><div class="num" id="vN"></div><button data-k="N" data-d="4" aria-label="雲を増やす">＋</button></div></div>
 <div class="row"><div>勝ちになる点数<small>人数で自動</small></div><div class="step"><button data-k="pg" data-d="-10" aria-label="点数を減らす">−</button><div class="num" id="vpg"></div><button data-k="pg" data-d="10" aria-label="点数を増やす">＋</button></div></div>
-<div class="row"><div id="lt">後半ほど高得点<small>前半1倍・中盤2倍・終盤3倍</small></div><button class="sw" role="switch" data-t="stage" aria-labelledby="lt"></button></div>
+<div class="row"><div id="lt">後半ほど高得点<small>1周目1倍・2周目2倍・3周目3倍</small></div><button class="sw" role="switch" data-t="stage" aria-labelledby="lt"></button></div>
 <div class="row"><div id="lb">鬼の宣言<small>うそを見破れば点が2倍</small></div><button class="sw" role="switch" data-t="bluff" aria-labelledby="lb"></button></div>
 <div class="row"><div id="ls2">音を鳴らす<small>太鼓と雷の音</small></div><button class="sw" role="switch" data-t="snd" aria-labelledby="ls2"></button></div>
 <button class="main" id="bPGo">勝負を始める</button></section>

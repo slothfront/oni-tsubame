@@ -1,6 +1,6 @@
 // 鬼とツバメ：ネットが無くても遊べるように全部を控える。ネットがあれば新しいほうを使う
-const CACHE = 'oni-tsubame-v10';
-const FILES = ['./', 'game.js', 'party.js', 'manifest.webmanifest', 'font/dai-v9.woff2', 'font/hon-v9.woff2', 'icon-192.png', 'icon-512.png', 'favicon-32.png',
+const CACHE = 'oni-tsubame-v11';
+const FILES = ['./', 'game.js', 'party.js', 'manifest.webmanifest', 'font/dai-v10.woff2', 'font/hon-v10.woff2', 'icon-192.png', 'icon-512.png', 'favicon-32.png',
   ...['title', 'strike-v2', 'watch', 'safe', 'zapped', 'sky'].map(n => `img/${n}.jpg`), ...[0, 1, 2, 3].map(n => `img/cloud${n}.webp`), ...[1, 2, 3].map(n => `img/num${n}.webp`), 'img/swallow.webp'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('oni-tsubame-') && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
