@@ -6,7 +6,7 @@ const save = (k, v) => { try { v === null ? localStorage.removeItem(KEY + k) : l
 const LIM = { goal: [10, 60], max: [1, 5], inn: [3, 10], P: [3, 5], life: [1, 5], N: [12, 48], pg: [100, 550] };
 const old = load('opt', {});
 if (!old.v && old.goal === 30) delete old.goal;      // 初めの点数を30→40に変えた（2027-01-01）。前の初期値のまま残っている端末も40に
-const opt = Object.assign({ goal: 40, max: 3, inn: 8, zero: true, snd: true, names: ['', ''], P: 4, life: 3, N: 32, pg: 250, stage: true, bluff: true, pn: [] }, old, { v: 11 });
+const opt = Object.assign({ goal: 40, max: 3, inn: 8, set3: false, pset3: false, zero: true, snd: true, names: ['', ''], P: 4, life: 3, N: 32, pg: 250, stage: true, bluff: true, pn: [] }, old, { v: 11 });
 if (old.v === 3 && old.life === 2) opt.life = 3;      // 初めの回数を2人用と同じ3回に
 const NOGOAL = 550;   // 勝つ得点の設定が550＝なし
 const AUTO = { 3: [24, 200], 4: [32, 250], 5: [48, 400] };   // 3人以上：人数→[雲の数, 勝つ得点]。雲はもどらないので人数ぶん多くする
@@ -16,13 +16,14 @@ if (!(old.v >= 11)) opt.pg = AUTO[opt.P][1];
 { const s = load('game', null); if (s && s.m && s.v !== 6) save('game', null); }   // 前の生き残り勝負の途中は続けられない
 const NOEND = 10;   // 回数の設定が10＝上限なし
 const inning = s => `${(s.half >> 1) + 1}回${s.half % 2 ? '裏' : '表'}`, ofInn = s => s.inn < NOEND ? (s.half >> 1) + 1 === s.inn ? '最終回' : `全${s.inn}回` : '回数の上限なし';
+const setNo = s => s.wins[0] + s.wins[1] + 1, innHtml = s => `<b>${inning(s)}</b><small>${ofInn(s)}</small>` + (s.set3 ? `<small class="st">第${setNo(s)}セット</small>` : '');
 let g = null, cur = 'home', sel = 0, timers = [];
 const PS = $('#pick .score'), RL = $('#res .line');
 const MAP = [0, 1, 2, 3, 2, 0, 3, 1, 3, 2, 1, 0];
 
 /* ---- 勝負の決まり（画面とは別） ---- */
 function newGame(o) {
-  return { names: o.names.map((n, i) => n.trim() || (i ? '2人目' : '1人目')), goal: o.goal, max: o.max, zero: o.zero, inn: o.inn, half: 0, log: [[], []],
+  return { names: o.names.map((n, i) => n.trim() || (i ? '2人目' : '1人目')), goal: o.goal, max: o.max, zero: o.zero, inn: o.inn, set3: !!o.set3, wins: [0, 0], sw: false, half: 0, log: [[], []],
     pts: [0, 0], zap: [0, 0], left: Array.from({ length: 12 }, (_, i) => i + 1), oni: 0, trap: 0, hide: 0, phase: 'coverOni', hit: false, win: null };
 }
 function judge(s) {
@@ -38,6 +39,13 @@ function judge(s) {
     s.win = d > 0 ? 0 : d < 0 ? 1 : 2;              // 2＝引き分け
   }
   s.phase = 'result';
+}
+function endSet(s) {                     // 3セット制：セットを数える。2つ取ったら勝負あり
+  if (s.win < 2) s.wins[s.win]++;
+  s.phase = !s.set3 || s.win < 2 && s.wins[s.win] >= 2 ? 'end' : 'setend';
+}
+function nextSet(s) {                    // 点・ビリビリ・雲を最初に戻し、先に鬼をする人を入れ替える
+  return Object.assign(newGame(s), { names: [s.names[1], s.names[0]], wins: [s.wins[1], s.wins[0]], sw: !s.sw });
 }
 function nextRound(s) { s.half++; s.oni = 1 - s.oni; s.trap = s.hide = 0; s.phase = 'coverOni'; }
 
@@ -84,26 +92,26 @@ function score(el) {
     z.setAttribute('role', 'img'); z.setAttribute('aria-label', `ビリビリ ${g.zap[i]}回／${g.max}回で負け`);
     z.innerHTML = Array.from({ length: g.max }, (_, k) => bolt(k < g.zap[i])).join(''); d.append(n, p, z); return d;
   }));
-  const m = document.createElement('div'); m.className = 'inn'; m.innerHTML = `<b>${inning(g)}</b><small>${ofInn(g)}</small>`; el.children[0].after(m);
+  const m = document.createElement('div'); m.className = 'inn'; m.innerHTML = innHtml(g).replace('セット</small>', `セット ${g.wins[0]}−${g.wins[1]}</small>`); el.children[0].after(m);
 }
 function board(el) {
   const now = g.half >> 1, cols = g.inn < NOEND ? g.inn : Math.max(5, now + 1), from = Math.max(0, cols - 9), ix = Array.from({ length: cols - from }, (_, i) => from + i);
-  const t = document.createElement('table'), row = (head, cells, sum, cls) => { const r = t.insertRow(); r.className = cls || ''; r.append(head); cells.forEach(c => r.append(c)); r.append(sum); };
+  const t = document.createElement('table'), row = (head, cells, sum, cls) => { const r = t.insertRow(); r.className = cls || ''; r.append(head); cells.forEach(c => r.append(c)); r.append(...sum); };
   const cell = (tag, txt, c) => Object.assign(document.createElement(tag), { textContent: txt, className: c || '' });
-  row(cell('th', '回'), ix.map(i => cell('th', i + 1, i === now ? 'now' : '')), cell('th', '計'), 'hd');
+  row(cell('th', '回'), ix.map(i => cell('th', i + 1, i === now ? 'now' : '')), [cell('th', '計'), ...(g.set3 ? [cell('th', 'セット')] : [])], 'hd');
   [1, 0].forEach(p => {                                  // 表に隠れる人（後から鬼）を上に
     const head = cell('th', ''), nm = cell('span', g.names[p]), z = cell('div', '', 'bolts');
     z.setAttribute('role', 'img'); z.setAttribute('aria-label', `ビリビリ ${g.zap[p]}回／${g.max}回で負け`);
     z.innerHTML = Array.from({ length: g.max }, (_, k) => bolt(k < g.zap[p])).join(''); head.append(nm, z);
-    row(head, ix.map(i => { const v = g.log[p][i], c = cell('td', v === 'z' || v === undefined ? '' : v, i === now && (g.half % 2 === 0) === (p === 1) ? 'now' : ''); if (v === 'z') { c.innerHTML = bolt(true); c.setAttribute('aria-label', 'ビリビリ'); } return c; }), cell('td', g.pts[p], 'sum'));
+    row(head, ix.map(i => { const v = g.log[p][i], c = cell('td', v === 'z' || v === undefined ? '' : v, i === now && (g.half % 2 === 0) === (p === 1) ? 'now' : ''); if (v === 'z') { c.innerHTML = bolt(true); c.setAttribute('aria-label', 'ビリビリ'); } return c; }), [cell('td', g.pts[p], 'sum'), ...(g.set3 ? [cell('td', g.wins[p], 'sum')] : [])]);
   });
-  el.replaceChildren(t);
+  if (g.set3) t.className = 'st3'; el.replaceChildren(t);
 }
 const tile = (n, cls, label) => `<div class="tile ${cls}"><div><img class="t" src="img/swallow.webp" alt=""><img class="c" src="img/cloud${MAP[n - 1]}.webp" alt=""><b>${n}</b></div><span>${label}</span></div>`;
 function cover() {
   const o = g.phase === 'coverOni', who = g.names[o ? g.oni : 1 - g.oni];
   $('#cover').className = 's art ' + (o ? 'oni' : 'tori'); show('cover');
-  $('#cover .inn').innerHTML = `<b>${inning(g)}</b><small>${ofInn(g)}</small>`;
+  $('#cover .inn').innerHTML = innHtml(g);
   $('#cover .who').replaceChildren(...[`${who}さんは`, o ? '鬼' : 'ツバメ'].map(t => Object.assign(document.createElement('span'), { textContent: t })));
   $('#cover .lead').textContent = o ? `スマホを${who}さんへ。雲を選ぶ間、相手は画面を見ないでください。` : `鬼が雷を落とす雲を決めました。スマホを${who}さんへ渡してください。`;
   $('#bTake').textContent = o ? '雷を落とす雲を選ぶ' : '隠れる雲を選ぶ';
@@ -150,15 +158,16 @@ function result(live) {
   } else { text(); $('#bNext').disabled = false; if (live) chirp(); }
 }
 function finish() {
-  g.phase = 'end'; save('game', null);
+  if (g.phase === 'result') { endSet(g); save('game', g.phase === 'end' ? null : g); }
+  const more = g.phase === 'setend', n = setNo(g) - 1;
   const r = $('#res'), w = g.win, byZap = w < 2 && g.zap[1 - w] >= g.max;
   r.className = 's art'; r.style.backgroundImage = `url(img/${byZap ? 'strike-v2' : 'safe'}.jpg)`; show('res'); RL.className = 'line'; board(RL); $('#res .tiles').innerHTML = '';
-  $('#res .big').textContent = w === 2 ? '引き分け' : '勝負あり';
-  $('#res .lead').textContent = w === 2 ? (g.byInn ? `${g.inn}回が終わって、` : '') + '点数もビリビリも同じでした。' : `${g.names[w]}さんの勝ち。` + (byZap ? `${g.names[1 - w]}さんがビリビリ${g.max}回。` : g.pts[w] >= g.goal ? `${g.goal}点に届きました。` : g.byInn ? `${g.inn}回が終わりました。` : '雲が残り1つになりました。');
-  $('#bNext').textContent = '鬼を入れ替えてもう一度'; $('#bNext').disabled = false; $('#bHome').hidden = false;
+  $('#res .big').textContent = w === 2 ? '引き分け' : more ? `第${n}セット` : '勝負あり';
+  $('#res .lead').textContent = w === 2 ? (g.byInn ? `${g.inn}回が終わって、` : '') + '点数もビリビリも同じでした。' + (more ? 'このセットをやり直します。' : '') : (more ? `${g.names[w]}さんが取りました。` : g.set3 ? `${g.names[w]}さんが${g.wins[w]}対${g.wins[1 - w]}で勝ち。` : `${g.names[w]}さんの勝ち。`) + (byZap ? `${g.names[1 - w]}さんがビリビリ${g.max}回。` : g.pts[w] >= g.goal ? `${g.goal}点に届きました。` : g.byInn ? `${g.inn}回が終わりました。` : '雲が残り1つになりました。');
+  $('#bNext').textContent = more ? `鬼を入れ替えて第${n + 1}セットへ` : '鬼を入れ替えてもう一度'; $('#bNext').disabled = false; $('#bHome').hidden = more;
 }
 const persist = () => save('game', g);
-function enter() { if (g.m) return pEnter(); ({ coverOni: cover, coverTori: cover, count, result: () => result(false) })[g.phase](); }
+function enter() { if (g.m) return pEnter(); ({ coverOni: cover, coverTori: cover, count, result: () => result(false), setend: finish })[g.phase](); }
 function home() { timers.forEach(clearTimeout); try { navigator.vibrate && navigator.vibrate(0); } catch {} g = null; const s = load('game', null); $('#bResume').hidden = !s; show('home'); }
 
 /* ---- 設定 ---- */
@@ -176,7 +185,7 @@ const open = id => { history.pushState({ s: id }, ''); show(id); };
 $('#bStart').onclick = () => { drawOpt(); open('setup'); };
 $('#bRules').onclick = () => open('rules');
 $$('[data-back]').forEach(b => b.onclick = () => history.back());
-function begin(s) { g = s; if (!g.m && !g.log) Object.assign(g, { inn: NOEND, half: g.oni, log: [[], []] }); persist(); audio(); wake(); enter(); }
+function begin(s) { g = s; if (!g.m && !g.wins) Object.assign(g, { set3: false, wins: [0, 0], sw: false }); if (!g.m && !g.log) Object.assign(g, { inn: NOEND, half: g.oni, log: [[], []] }); persist(); audio(); wake(); enter(); }
 $('#bGo').onclick = () => { history.replaceState({ s: 'game' }, ''); begin(newGame(opt)); };
 $('#bResume').onclick = () => { const s = load('game', null); if (s) { history.pushState({ s: 'game' }, ''); begin(s); } };
 $('#bTake').onclick = () => g.m ? pTake() : pick();
@@ -189,7 +198,8 @@ $('#bPick').onclick = () => {
 };
 $('#bNext').onclick = () => {
   if (g.m) return pNext();
-  if (g.phase === 'end') { opt.names = [opt.names[1], opt.names[0]]; save('opt', opt); const n = newGame(g); n.names = [g.names[1], g.names[0]]; return begin(n); }
+  if (g.phase === 'setend') return begin(nextSet(g));
+  if (g.phase === 'end') { if (!g.sw) opt.names = [opt.names[1], opt.names[0]]; save('opt', opt); const n = newGame(g); n.names = [g.names[1], g.names[0]]; return begin(n); }
   if (g.win !== null) return finish();
   nextRound(g); persist(); enter();
 };

@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#101a2c">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-@font-face{font-family:Dai;src:url(font/dai-v20.woff2) format('woff2');font-display:swap}
-@font-face{font-family:Hon;src:url(font/hon-v20.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Dai;src:url(font/dai-v23.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Hon;src:url(font/hon-v23.woff2) format('woff2');font-display:swap}
 :root{--yoru:#101a2c;--kumo:#2b3a55;--tsuno:#f4ecd8;--inazuma:#ffe566;--usu:#b9c6da;color-scheme:dark}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html{overscroll-behavior-y:none}
@@ -45,14 +45,14 @@ h2{font-size:36px}
 #rules ol{padding-left:1.4em;margin-bottom:24px}#rules li{margin-bottom:14px}
 /* 得点 */
 .score{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;flex:none}
-.score>div:last-child{text-align:right}.score span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--usu);line-height:1.3}
+.score>div{min-width:0}.score>div:last-child{text-align:right}.inn .st{display:block}#cover .inn .st{display:inline}.score span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--usu);line-height:1.3}
 .score .num{font-size:46px;color:var(--tsuno)}
 .bolts svg{width:17px;height:24px;margin-right:2px;fill:none;stroke:#b9c6da;stroke-width:1.5}.bolts svg.x{fill:var(--inazuma);stroke:var(--inazuma)}
 .inn{text-align:center}.inn b{display:block;font:400 32px/1.1 Dai,serif;color:var(--inazuma);white-space:nowrap}.inn small{color:var(--tsuno);font-size:14px;white-space:nowrap}
 #pick .inn{align-self:center}#cover .inn{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}#cover .inn b{font-size:40px}#cover .inn small{font-size:17px}#cover.party .inn{align-items:center}#cover.party .inn small{line-height:1.35;text-align:left}
 .line table{width:100%;table-layout:fixed;border-collapse:collapse;text-align:center;font-size:16px;line-height:1.2;background:#101a2ccc}
 .line th,.line td{padding:5px 0;border-top:1px solid #b9c6da40;font-weight:400}.line th:first-child{width:23%;text-align:left}.line tr>:last-child{width:13%}.hd th{color:var(--usu);font-size:14px;border:0}
-.line .now{background:var(--inazuma);color:#1a2136}.line .sum{font:400 27px/1 Dai,serif;color:var(--tsuno)}.line th span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.line .now{background:var(--inazuma);color:#1a2136}.line .st3 th:first-child{width:20%}.line .st3 tr>:nth-last-child(2){width:12%}.line .st3 tr>:last-child{width:12%}.line .st3 .hd th{font-size:12px;white-space:nowrap}.line .sum{font:400 27px/1 Dai,serif;color:var(--tsuno)}.line th span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .line svg{width:12px;height:17px;fill:var(--inazuma)}.line .now svg{fill:#1a2136}.line .bolts svg{width:11px;height:16px;fill:none;margin-right:1px}.line .bolts svg.x{fill:var(--inazuma)}
 .tiles{display:flex;justify-content:center;gap:16px;margin-top:10px}.tile{width:150px;text-align:center}.tile div{position:relative;height:96px}.tile .c{position:absolute;left:0;top:8px;width:100%}.tile .t{display:none;position:absolute;left:38%;top:-26px;height:70px}.bird .t{display:block}
 .tile b{position:absolute;inset:30px 0 auto;font:400 50px/1 Dai,serif;color:#fff;-webkit-text-stroke:7px #101a2c;paint-order:stroke fill}.zap .c{filter:brightness(1.25) drop-shadow(0 0 12px #ffe566)}.zap b{color:var(--inazuma);font-size:62px;top:24px}.tile span{font-size:15px}.zap span{color:var(--inazuma)}
@@ -109,7 +109,8 @@ dialog{margin:auto;width:min(340px,88vw);border:0;border-radius:16px;background:
 <li>三、二、一。雷の雲だったら、スマホが振動して<span class="biri">ビリビリ</span>1回。</li>
 <li>無事なら、雲の番号がそのまま得点になり、その雲は消えます。</li>
 <li>鬼とツバメを交代します。数え方は野球と同じで、表と裏で1回。初めは8回までです。</li>
-<li>決めた点数に先に届けば勝ち。決めた回数<span class="biri">ビリビリ</span>したら負け。最後の回の裏が終わるか、雲が残り1つになったら、点数の多いほうが勝ちです。</li></ol><h3>3〜5人で（みんなで点取り）</h3><p class="lead">2人のときと同じで、無事なら番号が点になって雲が消えます。違うのは次のところです。</p><ol>
+<li>決めた点数に先に届けば勝ち。決めた回数<span class="biri">ビリビリ</span>したら負け。最後の回の裏が終わるか、雲が残り1つになったら、点数の多いほうが勝ちです。</li>
+<li>設定で3セット制にもできます。先に2セット取った人が勝ちです。セットごとに点数と<span class="biri">ビリビリ</span>と雲は最初に戻り、先に鬼をする人を入れ替えます。引き分けのセットはやり直します。</li></ol><h3>3〜5人で（みんなで点取り）</h3><p class="lead">2人のときと同じで、無事なら番号が点になって雲が消えます。違うのは次のところです。</p><ol>
 <li>鬼は1人、ほかは全員ツバメ。全員が1回ずつ鬼をしたら1周で、長くても3周で終わりです。</li>
 <li>鬼は雷の雲をこっそり決めたあと、高い雲を1つ「ここに落とす」と宣言します。うそでもかまいません。前回と同じ番号は宣言できません。</li>
 <li>ツバメは順番に、みんなの前で雲を1つずつ取ります。宣言の雲に入ってうそを見破れば、点は2倍です。</li>
@@ -117,7 +118,8 @@ dialog{margin:auto;width:min(340px,88vw);border:0;border-radius:16px;background:
 <li>点が入るのはツバメだけです。<span class="biri">ビリビリ</span>したら、点は半分（端数は繰り上げ）になります。</li>
 <li>点は1周目が1倍、2周目が2倍、3周目が3倍。雷は2周目から2発になります（3人のときは3周目だけ2発）。</li>
 <li>決めた回数<span class="biri">ビリビリ</span>した人は脱落します。でも毎回「だれに雷が落ちるか」を予想でき、当たれば、雷が落ちた人と同じ点（半分になった後）、命1つで復活します。だれにも雷が落ちなければ復活できず、また次の番に予想します。</li>
-<li>勝つ得点に先に届いて首位になった人が勝ちです。だれも届かなければ、3周が終わって点数のいちばん多い人が勝ち。勝つ得点は設定で「なし」にもできます。途中で最後の1人になるか、雲が足りなくなったときは、そこで終わりです。</li></ol>
+<li>勝つ得点に先に届いて首位になった人が勝ちです。だれも届かなければ、3周が終わって点数のいちばん多い人が勝ち。勝つ得点は設定で「なし」にもできます。途中で最後の1人になるか、雲が足りなくなったときは、そこで終わりです。</li>
+<li>設定で3セット制にもできます。セットごとに点数と命と雲は最初に戻り、3セットの合計点がいちばん多い人が勝ちです。脱落したまま終わったセットは0点です。</li></ol>
 <button class="main" data-back>わかった</button></section>
 
 <section class="s top" id="setup" data-noptr><button class="back" data-back>戻る</button><h2>勝負の決まり</h2>
@@ -125,6 +127,7 @@ dialog{margin:auto;width:min(340px,88vw);border:0;border-radius:16px;background:
 <div class="row"><div>勝ちになる点数<small>先に届いたら勝ち</small></div><div class="step"><button data-k="goal" data-d="-5" aria-label="点数を減らす">−</button><div class="num" id="vgoal"></div><button data-k="goal" data-d="5" aria-label="点数を増やす">＋</button></div></div>
 <div class="row"><div>負けになる<span class="biri">ビリビリ</span><small>この回数で負け</small></div><div class="step"><button data-k="max" data-d="-1" aria-label="回数を減らす">−</button><div class="num" id="vmax"></div><button data-k="max" data-d="1" aria-label="回数を増やす">＋</button></div></div>
 <div class="row"><div>何回まで<small>野球と同じ。表と裏で1回</small></div><div class="step"><button data-k="inn" data-d="-1" aria-label="回を減らす">−</button><div class="num" id="vinn"></div><button data-k="inn" data-d="1" aria-label="回を増やす">＋</button></div></div>
+<div class="row"><div id="lw">3セット制<small>先に2セット取ったら勝ち</small></div><button class="sw" role="switch" data-t="set3" aria-labelledby="lw"></button></div>
 <div class="row"><div id="lz"><span class="biri">ビリビリ</span>で0点に戻る<small>切ると、点数はそのまま残ります</small></div><button class="sw" role="switch" data-t="zero" aria-labelledby="lz"></button></div>
 <div class="row"><div id="ls">音を鳴らす<small>太鼓と雷の音</small></div><button class="sw" role="switch" data-t="snd" aria-labelledby="ls"></button></div>
 <div class="row"><div>振動<small id="vmsg">始める前に確かめられます</small></div><button class="try" id="bTry">試す</button></div>
@@ -136,6 +139,7 @@ dialog{margin:auto;width:min(340px,88vw);border:0;border-radius:16px;background:
 <div class="row"><div>脱落する<span class="biri">ビリビリ</span><small>この回数で脱落</small></div><div class="step"><button data-k="life" data-d="-1" aria-label="命を減らす">−</button><div class="num" id="vlife"></div><button data-k="life" data-d="1" aria-label="命を増やす">＋</button></div></div>
 <div class="row"><div>雲の数<small>人数で自動</small></div><div class="step"><button data-k="N" data-d="-4" aria-label="雲を減らす">−</button><div class="num" id="vN"></div><button data-k="N" data-d="4" aria-label="雲を増やす">＋</button></div></div>
 <div class="row"><div>勝つ得点<small>人数で自動</small></div><div class="step"><button data-k="pg" data-d="-50" aria-label="得点を減らす">−</button><div class="num" id="vpg"></div><button data-k="pg" data-d="50" aria-label="得点を増やす">＋</button></div></div>
+<div class="row"><div id="lw2">3セット制<small>3セットの合計点で勝負</small></div><button class="sw" role="switch" data-t="pset3" aria-labelledby="lw2"></button></div>
 <div class="row"><div id="lt">後半ほど高得点<small>1周目1倍・2周目2倍・3周目3倍</small></div><button class="sw" role="switch" data-t="stage" aria-labelledby="lt"></button></div>
 <div class="row"><div id="lb">鬼の宣言<small>うそを見破れば点が2倍</small></div><button class="sw" role="switch" data-t="bluff" aria-labelledby="lb"></button></div>
 <div class="row"><div id="ls2">音を鳴らす<small>太鼓と雷の音</small></div><button class="sw" role="switch" data-t="snd" aria-labelledby="ls2"></button></div>

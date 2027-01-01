@@ -10,9 +10,14 @@ const LAPS = 3, san = a => a.map(n => n + 'さん').join('と');
 function newParty(o, first = 0) {
   const n = o.P, z = () => Array(n).fill(0);
   const s = { m: 'party', v: 6, P: n, L: o.life, N: o.N, goal: o.pg < NOGOAL ? o.pg : 0, names: Array.from({ length: n }, (_, i) => (o.pn[i] || '').trim() || `${i + 1}人目`), f: Array(n).fill(o.life),
-    pts: z(), left: [], bluff: !!o.bluff, stage: !!o.stage, yes: z(), no: z(), oni: (first + n - 1) % n, first, turn: 0, lap: 0, last: 0, win: null };
+    pts: z(), left: [], bluff: !!o.bluff, stage: !!o.stage, yes: z(), no: z(), oni: (first + n - 1) % n, first, turn: 0, lap: 0, last: 0, win: null, set3: !!o.pset3, set: 0, sum: z() };
   s.left = Array.from({ length: s.N }, (_, i) => i + 1); deal(s); return s;
 }
+function endSetP(s) {                    // 3セット制：点を合計に足す。脱落したまま終わった人はそのセット0点
+  s.f.forEach((v, i) => { if (v > 0) s.sum[i] += s.pts[i]; });
+  s.set++; s.phase = s.set >= 3 ? 'end' : 'setend';
+}
+const again = (s, set, sum) => Object.assign(newParty({ P: s.P, life: s.L, N: s.N, pg: s.goal || NOGOAL, bluff: s.bluff, stage: s.stage, pset3: s.set3, pn: s.names }, (s.first + 1) % s.P), { set, sum });
 const living = s => s.f.map((v, i) => i).filter(i => s.f[i] > 0);
 function deal(s) {                       // 次の番の支度：鬼・雷の数・隠れる順
   const was = s.lap;
@@ -48,7 +53,7 @@ function judgeParty(s) {
 }
 
 const lapName = () => ['前半', '中盤', '終盤'][g.lap] + (mul(g) > 1 ? `・点数${mul(g)}倍` : '');
-const turnNo = () => `<b>${g.lap + 1}周目</b><small>${lapName()}<br>雷${g.b}発・${g.goal ? `${g.goal}点で勝ち` : '全3周'}</small>`;
+const turnNo = () => `<b>${g.lap + 1}周目</b><small>${g.set3 ? `第${g.set + 1}セット・` : ''}${lapName()}<br>雷${g.b}発・${g.goal ? `${g.goal}点で${g.set3 ? '終わり' : '勝ち'}` : '全3周'}</small>`;
 function lives(el, rows) {               // 名前・命・点。rows＝結果の画面
   el.className = 'lv' + (g.P > 4 ? ' many' : '');
   el.replaceChildren(...g.names.map((n, i) => {
@@ -57,6 +62,9 @@ function lives(el, rows) {               // 名前・命・点。rows＝結果�
     h.innerHTML = Array.from({ length: g.L }, (_, k) => `<svg viewBox="0 0 24 22" class="${k < g.f[i] ? '' : 'no'}"><path d="M12 20C2 13 1 9 1.500 6.500 2.500 1 9 0 12 5c3-5 9.500-4 10.500 1.500C23 9 22 13 12 20z"/></svg>`).join('');
     d.className = (g.f[i] <= 0 ? 'dead ' : '') + (!rows && g.phase === 'pPick' && g.order[g.k] === i ? 'now ' : '') + (rows && g.hit.includes(i) ? 'hitp' : '');
     t.textContent = rows ? (i === g.oni ? '鬼' : !g.order.includes(i) ? (g.back.includes(i) ? '復活' : '脱落') : `${g.pick[i]}番${g.P > 4 ? '\n' : ' '}` + (g.out.includes(i) ? '脱落' : g.hit.includes(i) ? (g.was ? `${g.was[i]}→${g.pts[i]}` : '命−1') : `＋${g.got[i]}`)) : g.f[i] <= 0 ? '脱落' : i === g.oni ? '鬼' : g.pick[i] ? `${g.pick[i]}番` : '';
+    if (rows === 'sum') {                // セットの終わり：合計を大きく、このセットの点を下に
+      p.textContent = g.sum[i]; t.textContent = `＋${g.f[i] > 0 ? g.pts[i] : 0}`; d.className = g.sum[i] === Math.max(...g.sum) ? 'hitp' : ''; d.append(nm, p, t); return d;
+    }
     d.append(nm, p, h, t); return d;
   }));
 }
@@ -159,19 +167,27 @@ function pResult(live) {
   text(); $('#bNext').disabled = false;
 }
 function pFinish() {
-  const r = $('#res'); g.phase = 'end'; save('game', null);
-  r.className = 's art party'; r.style.backgroundImage = 'url(img/safe.jpg)'; show('res'); lives(RL, true); $('#res .tiles').innerHTML = '';
+  const r = $('#res'), S3 = g.set3;
+  if (g.phase === 'result') { if (S3) endSetP(g); else g.phase = 'end'; save('game', g.phase === 'end' ? null : g); }
+  const more = g.phase === 'setend';
+  r.className = 's art party'; r.style.backgroundImage = 'url(img/safe.jpg)'; show('res'); lives(RL, S3 ? 'sum' : true); $('#res .tiles').innerHTML = '';
   const dr = g.win < 0; $('#res .big').textContent = dr ? '引き分け' : '勝負あり'; $('#res .lead').textContent = dr ? `${g.fin ? '3周が終わりました' : '雲が無くなりました'}。${san(g.draw.map(i => g.names[i]))}が、点数もビリビリも同じでした。` : `${g.names[g.win]}さんの勝ち。` + (g.dry ? `${g.fin ? '3周が終わり' : '雲が無くなり'}、点数がいちばん多い人です。` : g.reach ? `${g.goal}点に届きました。` : '最後まで生き残りました。');
-  $('#bNext').textContent = '同じメンバーでもう一度'; $('#bNext').disabled = false; $('#bHome').hidden = false; chirp();
+  if (S3) {
+    const mx = Math.max(...g.sum), top = san(g.names.filter((_, i) => g.sum[i] === mx)), tie = g.sum.filter(v => v === mx).length > 1;
+    if (more) { $('#res .big').textContent = `第${g.set}セット`; $('#res .lead').textContent = (dr ? '1位は同点でした。' : `1位は${g.names[g.win]}さん。`) + `合計の首位は${top}、${mx}点です。`; }
+    else { $('#res .big').textContent = tie ? '引き分け' : '勝負あり'; $('#res .lead').textContent = tie ? `${top}が、3セットの合計${mx}点で並びました。` : `${top}の勝ち。3セットの合計は${mx}点です。`; }
+  }
+  $('#bNext').textContent = more ? `第${g.set + 1}セットへ` : '同じメンバーでもう一度'; $('#bNext').disabled = false; $('#bHome').hidden = more; chirp();
 }
 function pNext() {
-  if (g.phase === 'end') return begin(newParty({ P: g.P, life: g.L, N: g.N, pg: g.goal || NOGOAL, bluff: g.bluff, stage: g.stage, pn: g.names }, (g.first + 1) % g.P));
+  if (g.phase === 'setend') return begin(again(g, g.set, g.sum));
+  if (g.phase === 'end') return begin(again(g, 0, Array(g.P).fill(0)));
   if (g.win !== null) return pFinish();
   g.turn++; deal(g); persist(); enter();
 }
 const pTake = () => { if (g.phase === 'pTell') { g.phase = 'pPick'; persist(); } pPick(); };
 // 雷の雲が見える画面（宣言を選ぶ途中）で読み直したら、鬼に渡すところからやり直す
-const pEnter = () => { if (g.phase === 'pSay') g.phase = 'pOni'; ({ pOni: pCover, pTell, pPick, pBet, pCount, result: () => pResult(false) })[g.phase](); };
+const pEnter = () => { if (g.phase === 'pSay') g.phase = 'pOni'; ({ pOni: pCover, pTell, pPick, pBet, pCount, result: () => pResult(false), setend: pFinish })[g.phase](); };
 
 /* 設定 */
 function drawParty() {
