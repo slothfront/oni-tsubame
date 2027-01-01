@@ -3,13 +3,14 @@ const $ = (q, e = document) => e.querySelector(q), $$ = (q, e = document) => [..
 const KEY = 'oni-tsubame:';
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(KEY + k)) || d; } catch { return d; } };
 const save = (k, v) => { try { v === null ? localStorage.removeItem(KEY + k) : localStorage.setItem(KEY + k, JSON.stringify(v)); } catch {} };
-const LIM = { goal: [10, 60], max: [1, 5], inn: [3, 10] };
+const LIM = { goal: [10, 60], max: [1, 5], inn: [3, 10], P: [3, 8], life: [1, 5], N: [12, 24] };
 const old = load('opt', {});
 if (!old.v && old.goal === 30) delete old.goal;      // 初めの点数を30→40に変えた（2027-01-01）。前の初期値のまま残っている端末も40に
-const opt = Object.assign({ goal: 40, max: 3, inn: 8, zero: true, snd: true, names: ['', ''] }, old, { v: 2 });
+const opt = Object.assign({ goal: 40, max: 3, inn: 8, zero: true, snd: true, names: ['', ''], P: 4, life: 2, N: 16, gold: true, pn: [] }, old, { v: 2 });
 const NOEND = 10;   // 回数の設定が10＝上限なし
 const inning = s => `${(s.half >> 1) + 1}回${s.half % 2 ? '裏' : '表'}`, ofInn = s => s.inn < NOEND ? (s.half >> 1) + 1 === s.inn ? '最終回' : `全${s.inn}回` : '回数の上限なし';
 let g = null, cur = 'home', sel = 0, timers = [];
+const PS = $('#pick .score'), RL = $('#res .line');
 const MAP = [0, 1, 2, 3, 2, 0, 3, 1, 3, 2, 1, 0];
 
 /* ---- 勝負の決まり（画面とは別） ---- */
@@ -101,8 +102,10 @@ function cover() {
   $('#bTake').textContent = o ? '雷を落とす雲を選ぶ' : '隠れる雲を選ぶ';
 }
 function pick() {
+  if (g.m) return pPick();
+  PS.className = 'score'; $('#pick .grid').removeAttribute('style');
   const o = g.phase === 'coverOni'; sel = 0;
-  $('#pick').className = 's ' + (o ? 'oni' : 'tori'); show('pick'); score($('#pick .score'));
+  $('#pick').className = 's ' + (o ? 'oni' : 'tori'); show('pick'); score(PS);
   $('#pick .ask').textContent = o ? 'どの雲に雷を落とす？' : 'どの雲に隠れる？';
   $('#pick .grid').innerHTML = Array.from({ length: 12 }, (_, i) => `<button class="cl ${g.left.includes(i + 1) ? '' : 'gone'}" ${g.left.includes(i + 1) ? '' : 'disabled aria-hidden="true"'} data-n="${i + 1}" aria-pressed="false" aria-label="${i + 1}番の雲"><img class="t" src="img/swallow.webp" alt=""><img class="c" src="img/cloud${MAP[i]}.webp" alt=""><b>${i + 1}</b></button>`).join('');
   pickBtn();
@@ -111,15 +114,23 @@ function pickBtn() {
   const o = g.phase === 'coverOni', b = $('#bPick'); b.disabled = !sel;
   b.textContent = sel ? `${sel}番に${o ? '雷を落とす' : '隠れる'}` : '雲を選んでください';
 }
-function count() {
-  show('count'); $('#count .lead').textContent = `${g.names[1 - g.oni]}さんは${g.hide}番の雲に隠れた`;
+function count() { countdown(`${g.names[1 - g.oni]}さんは${g.hide}番の雲に隠れた`, () => { judge(g); persist(); result(true); }); }
+function countdown(msg, done) {
+  show('count'); $('#count .lead').textContent = msg;
   const n = $('#count .num'); $$('img', n).forEach(m => m.classList.remove('on')); timers.forEach(clearTimeout);
   timers = [3, 2, 1].map((v, i) => setTimeout(() => { $$('img', n).forEach(m => m.classList.toggle('on', +m.dataset.v === v)); n.setAttribute('aria-label', '〇一二三'[v]); n.classList.remove('go'); void n.offsetWidth; n.classList.add('go'); drum(.6 + i * .2); }, i * 1000));
-  timers.push(setTimeout(() => { judge(g); persist(); result(true); }, 3000));
+  timers.push(setTimeout(done, 3000));
+}
+function strikeThen(text) {            // 雷の場面→1.5秒後に文字
+  const r = $('#res');
+  $('#res .big').textContent = $('#res .lead').textContent = ''; r.style.backgroundImage = 'url(img/strike-v2.jpg)';
+  r.classList.add('shake'); const f = $('#flash'); f.classList.remove('f'); void f.offsetWidth; f.classList.add('f');
+  $('#bNext').disabled = true; buzz(); thunder();
+  timers.push(setTimeout(() => { r.classList.remove('shake'); text(); $('#bNext').disabled = false; }, 1500));
 }
 function result(live) {
   const r = $('#res'), t = 1 - g.oni, over = g.win !== null;
-  r.className = 's art ' + (g.hit ? 'hit' : 'safe'); show('res'); board($('#res .line')); $('#res .tiles').innerHTML = '';
+  r.className = 's art ' + (g.hit ? 'hit' : 'safe'); show('res'); RL.className = 'line'; board(RL); $('#res .tiles').innerHTML = '';
   const text = () => {
     r.style.backgroundImage = `url(img/${g.hit ? 'zapped' : 'safe'}.jpg)`;
     $('#res .big').textContent = g.hit ? 'ビリビリ！' : 'セーフ';
@@ -128,22 +139,19 @@ function result(live) {
   };
   $('#bNext').textContent = over ? '結果を見る' : '交代して次へ'; $('#bHome').hidden = true;
   if (live && g.hit) {
-    $('#res .big').textContent = $('#res .lead').textContent = ''; r.style.backgroundImage = 'url(img/strike-v2.jpg)';
-    r.classList.add('shake'); const f = $('#flash'); f.classList.remove('f'); void f.offsetWidth; f.classList.add('f');
-    $('#bNext').disabled = true; buzz(); thunder();
-    timers.push(setTimeout(() => { r.classList.remove('shake'); text(); $('#bNext').disabled = false; }, 1500));
+    strikeThen(text);
   } else { text(); $('#bNext').disabled = false; if (live) chirp(); }
 }
 function finish() {
   g.phase = 'end'; save('game', null);
   const r = $('#res'), w = g.win, byZap = w < 2 && g.zap[1 - w] >= g.max;
-  r.className = 's art'; r.style.backgroundImage = `url(img/${byZap ? 'strike-v2' : 'safe'}.jpg)`; show('res'); board($('#res .line')); $('#res .tiles').innerHTML = '';
+  r.className = 's art'; r.style.backgroundImage = `url(img/${byZap ? 'strike-v2' : 'safe'}.jpg)`; show('res'); RL.className = 'line'; board(RL); $('#res .tiles').innerHTML = '';
   $('#res .big').textContent = w === 2 ? '引き分け' : '勝負あり';
   $('#res .lead').textContent = w === 2 ? (g.byInn ? `${g.inn}回が終わって、` : '') + '点数もビリビリも同じでした。' : `${g.names[w]}さんの勝ち。` + (byZap ? `${g.names[1 - w]}さんがビリビリ${g.max}回。` : g.pts[w] >= g.goal ? `${g.goal}点に届きました。` : g.byInn ? `${g.inn}回が終わりました。` : '雲が残り1つになりました。');
   $('#bNext').textContent = '鬼を入れ替えてもう一度'; $('#bNext').disabled = false; $('#bHome').hidden = false;
 }
 const persist = () => save('game', g);
-function enter() { ({ coverOni: cover, coverTori: cover, count, result: () => result(false) })[g.phase](); }
+function enter() { if (g.m) return pEnter(); ({ coverOni: cover, coverTori: cover, count, result: () => result(false) })[g.phase](); }
 function home() { timers.forEach(clearTimeout); try { navigator.vibrate && navigator.vibrate(0); } catch {} g = null; const s = load('game', null); $('#bResume').hidden = !s; show('home'); }
 
 /* ---- 設定 ---- */
@@ -161,17 +169,19 @@ const open = id => { history.pushState({ s: id }, ''); show(id); };
 $('#bStart').onclick = () => { drawOpt(); open('setup'); };
 $('#bRules').onclick = () => open('rules');
 $$('[data-back]').forEach(b => b.onclick = () => history.back());
-function begin(s) { g = s; if (!g.log) Object.assign(g, { inn: NOEND, half: g.oni, log: [[], []] }); persist(); audio(); wake(); enter(); }
+function begin(s) { g = s; if (!g.m && !g.log) Object.assign(g, { inn: NOEND, half: g.oni, log: [[], []] }); persist(); audio(); wake(); enter(); }
 $('#bGo').onclick = () => { history.replaceState({ s: 'game' }, ''); begin(newGame(opt)); };
 $('#bResume').onclick = () => { const s = load('game', null); if (s) { history.pushState({ s: 'game' }, ''); begin(s); } };
 $('#bTake').onclick = pick;
-$('#pick .grid').onclick = e => { const b = e.target.closest('.cl'); if (!b || b.disabled) return; sel = +b.dataset.n; $$('.cl').forEach(c => { c.classList.toggle('sel', c === b); c.setAttribute('aria-pressed', c === b); }); pickBtn(); };
+$('#pick .grid').onclick = e => { const b = e.target.closest('.cl'); if (!b || b.disabled) return; if (g.m) return pTap(b); sel = +b.dataset.n; $$('.cl').forEach(c => { c.classList.toggle('sel', c === b); c.setAttribute('aria-pressed', c === b); }); pickBtn(); };
 $('#bPick').onclick = () => {
+  if (g.m) return pDone();
   if (!sel) return;
   if (g.phase === 'coverOni') { g.trap = sel; g.phase = 'coverTori'; sel = 0; $('#pick .grid').innerHTML = ''; persist(); cover(); }
   else { g.hide = sel; g.phase = 'count'; persist(); audio(); count(); }
 };
 $('#bNext').onclick = () => {
+  if (g.m) return pNext();
   if (g.phase === 'end') { opt.names = [opt.names[1], opt.names[0]]; save('opt', opt); const n = newGame(g); n.names = [g.names[1], g.names[0]]; return begin(n); }
   if (g.win !== null) return finish();
   nextRound(g); persist(); enter();
@@ -185,7 +195,7 @@ addEventListener('popstate', e => {
   const s = (e.state && e.state.s) || 'home';
   if (inGame() && g && g.phase !== 'end' && !leaving) { history.pushState({ s: 'game' }, ''); if (dlg.open) dlg.close(); else if (cur !== 'count') dlg.showModal(); return; }
   leaving = false; if (dlg.open) dlg.close();
-  if (s === 'setup') { drawOpt(); show('setup'); } else if (s === 'rules') show('rules'); else { if (s === 'game') history.replaceState({ s: 'home' }, ''); home(); }
+  if (s === 'setup') { drawOpt(); show('setup'); } else if (s === 'psetup') { drawParty(); show('psetup'); } else if (s === 'rules') show('rules'); else { if (s === 'game') history.replaceState({ s: 'home' }, ''); home(); }
 });
 $('#bStay').onclick = () => dlg.close();
 $('#bQuit').onclick = () => { leaving = true; dlg.close(); history.back(); };

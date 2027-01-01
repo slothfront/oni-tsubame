@@ -2,13 +2,13 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>鬼とツバメ</title>
-<meta name="description" content="鬼が雷を落とす雲を避けて、ツバメが雲に隠れる2人用の読み合いゲーム">
-<meta name="claude:search" content="鬼とツバメ。2人で1台のスマホを渡し合って遊ぶ読み合いゲーム。鬼が12個の雲のどれに雷を落とすか決め、ツバメが隠れる雲を選ぶ。三、二、一のあと、雷の雲なら光と音と振動で知らせる。夜の嵐の絵。">
+<meta name="description" content="鬼が雷を落とす雲を避けて、ツバメが雲に隠れる読み合いゲーム。2人から8人まで">
+<meta name="claude:search" content="鬼とツバメ。1台のスマホを渡し合って2人から8人で遊ぶ読み合いゲーム。鬼が12個の雲のどれに雷を落とすか決め、ツバメが隠れる雲を選ぶ。三、二、一のあと、雷の雲なら光と音と振動で知らせる。夜の嵐の絵。">
 <meta name="theme-color" content="#101a2c">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-@font-face{font-family:Dai;src:url(font/dai-v2.woff2) format('woff2');font-display:swap}
-@font-face{font-family:Hon;src:url(font/hon-v2.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Dai;src:url(font/dai-v3.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Hon;src:url(font/hon-v3.woff2) format('woff2');font-display:swap}
 :root{--yoru:#101a2c;--kumo:#2b3a55;--tsuno:#f4ecd8;--inazuma:#ffe566;--usu:#b9c6da;color-scheme:dark}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html{overscroll-behavior-y:none}
@@ -17,7 +17,7 @@ button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:3px solid var(--inazuma);outline-offset:3px}
 .s{position:fixed;inset:0;display:none;flex-direction:column;justify-content:flex-end;max-width:560px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));overflow-y:auto;background:var(--yoru) center top/cover no-repeat}
-.s.on{display:flex}
+.s.on{display:flex}#res{overflow-x:hidden}
 .s>*{position:relative}
 .art::before{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(#101a2c00,#101a2ccc 45%,#101a2c 88%)}
 h1,h2,.num{font-family:Dai,serif;font-weight:400;line-height:1.1}
@@ -30,9 +30,9 @@ h2{font-size:36px}
 .top{justify-content:flex-start}
 .back{align-self:flex-start;min-height:48px;padding:0 14px 0 0;color:var(--usu)}
 #home{background-image:url(img/title.jpg)}#count{background-image:url(img/watch.jpg);background-position:center 20%}
-#cover.oni{background-image:url(img/watch.jpg)}#setup,#pick,#rules,#cover.tori{background-image:linear-gradient(#101a2c66,#101a2caa),url(img/sky.jpg)}
+#cover.oni{background-image:url(img/watch.jpg)}#setup,#psetup,#pick,#rules,#cover.tori{background-image:linear-gradient(#101a2c66,#101a2caa),url(img/sky.jpg)}
 /* 設定 */
-#setup h2,#rules h2{margin:6px 0 18px}
+#setup h2,#psetup h2,#rules h2{margin:6px 0 18px}
 .names{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}.names label{color:var(--usu);font-size:15px}
 .names input{display:block;width:100%;min-width:0;height:54px;margin-top:4px;border:0;border-bottom:2px solid var(--usu);background:#101a2c99;padding:0 12px;font-size:19px;border-radius:6px 6px 0 0;user-select:text;-webkit-user-select:text}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:76px;border-bottom:1px solid #b9c6da33}
@@ -41,7 +41,7 @@ h2{font-size:36px}
 .sw{flex:none;width:66px;height:38px;border-radius:19px;background:#3a4763;position:relative;transition:background .15s}.sw::after{content:"";position:absolute;left:4px;top:4px;width:30px;height:30px;border-radius:50%;background:var(--tsuno);transition:transform .15s}
 .sw[aria-checked=true]{background:var(--inazuma)}.sw[aria-checked=true]::after{transform:translateX(28px);background:#1a2136}
 .try{flex:none;min-height:48px;padding:0 18px;border-radius:24px;background:var(--kumo)}
-#setup .main{margin-top:20px;flex:none}
+#setup .main,#psetup .main{margin-top:20px;flex:none}
 #rules ol{padding-left:1.4em;margin-bottom:24px}#rules li{margin-bottom:14px}
 /* 得点 */
 .score{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;flex:none}
@@ -71,6 +71,16 @@ h2{font-size:36px}
 .lead,small,li,dialog p,.row{word-break:auto-phrase}.biri{white-space:nowrap}
 .gone{opacity:0;pointer-events:none}
 @keyframes hop{from{transform:translateY(40%)}}
+/* 3人以上 */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two small{display:block;font:15px/1.5 Hon,sans-serif}.two .main{padding:10px 4px}
+#rules h3{font:400 23px/1.3 Dai,serif;color:var(--inazuma);margin:0 0 12px}#pnames{margin-top:12px}
+.lv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:none}.lv:not(.many){grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:1fr}
+.lv>div{min-width:0;background:#101a2ccc;border-radius:8px;padding:4px 6px 3px;text-align:center;line-height:1.25}.lv span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}.lv i{display:flex;justify-content:center;gap:2px;height:20px;padding:2px 0}.lv svg{height:16px;min-width:0;flex:0 1 17px;fill:var(--inazuma);stroke:var(--inazuma);stroke-width:1.5}.lv .no{fill:none;stroke:#8d9bb3}.lv .now svg{fill:#1a2136;stroke:#1a2136}.lv .now .no{fill:none}.lv .now small{color:#1a2136}
+.lv small{display:block;font-size:13px;min-height:17px;white-space:nowrap;color:var(--usu)}.lv .now{background:var(--inazuma);color:#1a2136}.lv .hitp{outline:2px solid var(--inazuma)}.lv .hitp small{color:var(--inazuma)}.lv .dead span{color:var(--usu);text-decoration:line-through}
+#pick.party .lv{margin-inline:4px}.party .cl .c{width:min(118%,var(--w))}.party .cl b{font-size:29px}.party .cl.sel b{font-size:42px}
+.cl.au .c{filter:sepia(1) saturate(3.2) brightness(1.15)}.cl em{position:absolute;z-index:3;top:-2px;right:0;font:400 15px/1.2 Dai,serif;color:#1a2136;background:var(--inazuma);border-radius:8px;padding:1px 6px}
+.cl.tk .t{opacity:1}.cl.tk .c{opacity:.75}.cl u{position:absolute;z-index:3;top:min(54% + 20px,100% - 17px);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none;font-size:13px;line-height:1.3;background:#101a2ce6;border-radius:6px;padding:0 6px}
+.party .tiles{gap:6px}.party .tile{flex:0 1 104px;width:auto;min-width:0;white-space:nowrap}#res .lv{margin-bottom:16px}.party .tile div{height:70px}.party .tile b{font-size:40px;inset-block-start:16px}.party .tile .t{height:52px;top:-20px}#res.party .big{font-size:min(15vw,70px)}
 /* 勝負 */
 #cover .who{font:400 42px/1.25 Dai,serif;overflow-wrap:anywhere}
 .hide{position:absolute!important;left:50%;top:13%;width:min(84%,38dvh);aspect-ratio:1;translate:-50% 0;pointer-events:none}.hide img{position:absolute}.hide .t{width:82%;left:8%;top:-4%}.hide .c{width:112%;left:-6%;top:42%}#cover.oni .hide{display:none}
@@ -85,15 +95,22 @@ dialog{margin:auto;width:min(340px,88vw);border:0;border-radius:16px;background:
 @media(max-height:640px){#cover .hide{width:30dvh}.score .num{font-size:36px}#res .big{font-size:42px}.tile div{height:78px}.tile{width:122px}.tile b{font-size:40px;top:24px;inset-block-start:24px}.zap b{font-size:48px}.cl.sel b{font-size:44px}.ask{font-size:21px;margin-top:4px}.grid{min-height:280px}}
 </style></head><body>
 <section class="s art" id="home"><h1>鬼とツバメ</h1><p class="lead mid">雷を落とす鬼。雲に隠れるツバメ。</p>
-<button class="main" id="bStart">2人で始める</button><button class="sub" id="bResume" hidden>前の勝負の続きから</button><button class="sub" id="bRules">遊び方</button></section>
+<div class="two"><button class="main" id="bStart">2人で<small>点取り勝負</small></button><button class="main" id="bParty">3人以上で<small>生き残り勝負</small></button></div><button class="sub" id="bResume" hidden>前の勝負の続きから</button><button class="sub" id="bRules">遊び方</button></section>
 
-<section class="s top" id="rules" data-noptr><button class="back" data-back>戻る</button><h2>遊び方</h2><ol>
+<section class="s top" id="rules" data-noptr><button class="back" data-back>戻る</button><h2>遊び方</h2><h3>2人で（点取り勝負）</h3><ol>
 <li>鬼が、12個の雲からどれに雷を落とすかを決めます。相手には見せません。</li>
 <li>スマホを渡し、ツバメが隠れる雲を1つ選びます。</li>
 <li>三、二、一。雷の雲だったら、スマホが振動して<span class="biri">ビリビリ</span>1回。</li>
 <li>無事なら、雲の番号がそのまま得点になり、その雲は消えます。</li>
 <li>鬼とツバメを交代します。数え方は野球と同じで、表と裏で1回。初めは8回までです。</li>
-<li>決めた点数に先に届けば勝ち。決めた回数<span class="biri">ビリビリ</span>したら負け。最後の回の裏が終わるか、雲が残り1つになったら、点数の多いほうが勝ちです。</li></ol>
+<li>決めた点数に先に届けば勝ち。決めた回数<span class="biri">ビリビリ</span>したら負け。最後の回の裏が終わるか、雲が残り1つになったら、点数の多いほうが勝ちです。</li></ol><h3>3人以上で（生き残り勝負）</h3><ol>
+<li>鬼が雷を落とす雲をこっそり決め、スマホを真ん中に置きます。鬼は順番に交代します。</li>
+<li>ツバメは順番に、みんなの前で雲を1つずつ取ります。同じ雲には入れません。</li>
+<li>三、二、一の間は、全員が画面に指を置いて待ちます。雷の雲だった人は<span class="biri">ビリビリ</span>で、命が1つ減ります。</li>
+<li>金の雲に隠れて無事なら、減った命が1つもどります。鬼に狙われやすい雲です。</li>
+<li>命が無くなった人は鬼の仲間になります。仲間が増えるほど、雷の数も増えます。</li>
+<li>無事に使った雲は消えます。残りが少なくなると全部もどり、そのたびに雷が1発増えます。</li>
+<li>最後まで残った1人が勝ちです。</li></ol>
 <button class="main" data-back>わかった</button></section>
 
 <section class="s top" id="setup" data-noptr><button class="back" data-back>戻る</button><h2>勝負の決まり</h2>
@@ -106,6 +123,15 @@ dialog{margin:auto;width:min(340px,88vw);border:0;border-radius:16px;background:
 <div class="row"><div>振動<small id="vmsg">始める前に確かめられます</small></div><button class="try" id="bTry">試す</button></div>
 <button class="main" id="bGo">勝負を始める</button></section>
 
+<section class="s top" id="psetup" data-noptr><button class="back" data-back>戻る</button><h2>生き残り勝負</h2>
+<div class="row"><div>人数<small>3人から8人まで</small></div><div class="step"><button data-k="P" data-d="-1" aria-label="人数を減らす">−</button><div class="num" id="vP"></div><button data-k="P" data-d="1" aria-label="人数を増やす">＋</button></div></div>
+<div class="names" id="pnames"></div>
+<div class="row"><div>1人の命<small>この回数落ちたら脱落</small></div><div class="step"><button data-k="life" data-d="-1" aria-label="命を減らす">−</button><div class="num" id="vlife"></div><button data-k="life" data-d="1" aria-label="命を増やす">＋</button></div></div>
+<div class="row"><div>雲の数<small>人数に合わせて自動で変わります</small></div><div class="step"><button data-k="N" data-d="-4" aria-label="雲を減らす">−</button><div class="num" id="vN"></div><button data-k="N" data-d="4" aria-label="雲を増やす">＋</button></div></div>
+<div class="row"><div id="lg">金の雲<small>無事なら命が1つもどる</small></div><button class="sw" role="switch" data-t="gold" aria-labelledby="lg"></button></div>
+<div class="row"><div id="ls2">音を鳴らす<small>太鼓と雷の音</small></div><button class="sw" role="switch" data-t="snd" aria-labelledby="ls2"></button></div>
+<button class="main" id="bPGo">勝負を始める</button></section>
+
 <section class="s art" id="cover" data-noptr><div class="hide"><img class="t" src="img/swallow.webp" alt=""><img class="c" src="img/cloud0.webp" alt=""></div>
 <div class="inn"></div><p class="who"></p><p class="lead"></p><button class="main" id="bTake"></button></section>
 
@@ -114,4 +140,4 @@ dialog{margin:auto;width:min(340px,88vw);border:0;border-radius:16px;background:
 <section class="s art" id="res" data-noptr><p class="big"></p><div class="tiles"></div><p class="lead"></p><div class="line"></div><button class="main" id="bNext"></button><button class="sub" id="bHome">最初の画面へ</button></section>
 <div id="flash"></div>
 <dialog id="quit"><h2>勝負をやめますか？</h2><p>途中までの勝負は残るので、最初の画面から続けられます。</p><button class="main" id="bStay">勝負に戻る</button><button class="sub" id="bQuit">最初の画面へ</button></dialog>
-<script src="game.js"></script></body></html>
+<script src="game.js"></script><script src="party.js"></script></body></html>
