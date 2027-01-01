@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#101a2c">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-@font-face{font-family:Dai;src:url(font/dai-v14.woff2) format('woff2');font-display:swap}
-@font-face{font-family:Hon;src:url(font/hon-v14.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Dai;src:url(font/dai-v15.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Hon;src:url(font/hon-v15.woff2) format('woff2');font-display:swap}
 :root{--yoru:#101a2c;--kumo:#2b3a55;--tsuno:#f4ecd8;--inazuma:#ffe566;--usu:#b9c6da;color-scheme:dark}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html{overscroll-behavior-y:none}
@@ -85,6 +85,8 @@ h2{font-size:36px}
 .cl.low{opacity:.28}.cl.tr b,.cl.tr{color:var(--inazuma)}.cl.tr .c{filter:brightness(1.3) drop-shadow(0 0 9px #ffe566)}#psetup .num{font-size:30px}#pick.party .main{position:sticky;bottom:0;z-index:5;flex:none}#psetup .row{min-height:64px}
 .cl.man{display:block;font:400 24px/1.2 Dai,serif;background:#101a2ccc;border-radius:12px;margin:5px 10px;max-height:84px}.cl.man.sel{background:var(--inazuma);color:#1a2136}.cl.man::after{content:none!important}#pick.bet{background-image:linear-gradient(#101a2c66,#101a2caa),url(img/sky.jpg)}
 .lv small{white-space:pre-line}#res.open .line,#res.open .main{visibility:hidden}#res.open .lead{font:400 28px/1.35 Dai,serif;color:#fff;text-shadow:0 2px 12px #000,0 0 4px #000}
+#res.open .tiles{gap:4px;align-items:flex-start;margin:6px 0 10dvh}#res.open .tile{flex:1 1 0;max-width:150px;white-space:normal}#res.open .tile span div{position:static;height:auto;font-size:16px;line-height:1.25;color:#fff;text-shadow:0 1px 6px #000,0 0 3px #000;overflow-wrap:anywhere}#res.open .tile span b{position:static;display:block;font:400 24px/1.3 Dai,serif;-webkit-text-stroke:0;white-space:nowrap}#res.open .tile.zap span b{color:var(--inazuma)}#res.open .tile span{display:block;position:relative;z-index:1;margin-top:18px}#res.open .tiles:has(.tile:nth-child(4)) span b{font-size:min(4.6vw,22px)}
+#res.wait .tile{animation:tr .11s linear infinite alternate}#res.wait .tile:nth-child(even){animation-direction:alternate-reverse}@keyframes tr{from{transform:translate(-2px,1px)}to{transform:translate(2px,-1px)}}#res.wait .big{font-size:min(11vw,52px)}
 /* 勝負 */
 #cover .who{font:400 42px/1.25 Dai,serif;overflow-wrap:anywhere}
 .hide{position:absolute!important;left:50%;top:13%;width:min(84%,38dvh);aspect-ratio:1;translate:-50% 0;pointer-events:none}.hide img{position:absolute}.hide .t{width:82%;left:8%;top:-4%}.hide .c{width:112%;left:-6%;top:42%}#cover.oni .hide{display:none}

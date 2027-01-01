@@ -121,21 +121,25 @@ function pTell() {                       // 宣言を全員に見せる
   $('#cover .lead').textContent = `${g.names[g.oni]}さんの宣言です。スマホを真ん中に置いてください。本当か、うそか。問いつめてもかまいません。`;
   $('#bTake').textContent = '隠れる雲を選ぶ';
 }
-function pCount() { countdown('全員、画面に指を置いて待つ', () => { judgeParty(g); persist(); pResult(true); }); }
-function reveal(done) {                  // 雲を低い番号から1つずつ開ける。宣言の雲は最後
-  const r = $('#res'), f = $('#flash'), c = [...new Set(g.order.map(i => g.pick[i]))].sort((a, b) => (a === g.say) - (b === g.say) || a - b);
-  const later = (fn, t) => timers.push(setTimeout(fn, t)), put = (big, lead, bg) => { $('#res .big').textContent = big; $('#res .lead').textContent = lead; r.style.backgroundImage = `url(img/${bg}.jpg)`; };
-  const step = k => {
-    if (k >= c.length) return done();
-    const n = c[k], w = riders(g, n), who = san(w.map(i => g.names[i])), dec = n === g.say, hit = g.trap.includes(n);
-    r.className = 's art party open on'; put(`${n}番`, who, 'watch');
-    $('#res .tiles').innerHTML = tile((n - 1) % 12 + 1, 'bird', dec ? '宣言の雲' : '').replace(/<b>\d+/, `<b>${n}`); drum(dec ? 1 : .7); if (dec) later(() => drum(1), 600);
-    later(() => {
-      if (hit) { r.className = 's art party open hit shake on'; put('ビリビリ！', w.map(i => `${g.names[i]}さん ${g.was[i]}点→${g.pts[i]}点`).join('、'), 'strike-v2'); f.classList.remove('f'); void f.offsetWidth; f.classList.add('f'); buzz(); thunder(); later(() => step(k + 1), 1500); }
-      else { r.className = 's art party open on'; put('セーフ', `${who}に${g.got[w[0]]}点${w.length > 1 ? 'ずつ' : ''}`, 'safe'); chirp(); later(() => step(k + 1), 1100); }
-    }, dec ? 1400 : 900);
-  };
-  $('#bNext').disabled = true; $('#bHome').hidden = true; show('res'); step(0);
+function pCount() { countdown('', () => { judgeParty(g); persist(); pResult(true); }); }
+function reveal(done) {                  // 全員の雲を並べ、太鼓の連打のあと、全員同時に発表
+  const r = $('#res'), f = $('#flash'), T = $('#res .tiles'), any = g.hit.length > 0, c = [...new Set(g.order.map(i => g.pick[i]))].sort((a, b) => a - b);
+  const later = (fn, t) => timers.push(setTimeout(fn, t)), put = (big, bg) => { $('#res .big').textContent = big; $('#res .lead').textContent = ''; r.style.backgroundImage = `url(img/${bg}.jpg)`; };
+  const label = fn => $$('.tile', T).forEach((t, k) => $('span', t).replaceChildren(...riders(g, c[k]).map(i => {
+    const d = document.createElement('div'), p = fn(i); d.append(g.names[i]);
+    if (p) d.append(Object.assign(document.createElement('b'), { textContent: p }));
+    return d;
+  })));
+  $('#bNext').disabled = true; $('#bHome').hidden = true; r.className = 's art party open wait'; show('res'); put('落ちるのは？', 'watch');
+  T.innerHTML = c.map(n => tile((n - 1) % 12 + 1, 'bird', '').replace(/<b>\d+/, `<b>${n}`)).join(''); label(() => '');
+  [0, 450, 800, 1080, 1300, 1480, 1630, 1760].forEach((t, k) => later(() => drum(.4 + k * .08), t));
+  later(() => {
+    r.className = 's art party open on' + (any ? ' hit shake' : ''); put(any ? 'ビリビリ！' : '全員セーフ', any ? 'strike-v2' : 'safe');
+    $$('.tile', T).forEach((t, k) => { if (g.trap.includes(c[k])) t.classList.add('zap'); });
+    label(i => g.hit.includes(i) ? `${g.was[i]}→${g.pts[i]}` : `＋${g.got[i]}`);
+    if (any) { f.classList.remove('f'); void f.offsetWidth; f.classList.add('f'); buzz(); thunder(); later(() => r.classList.remove('shake'), 900); } else chirp();
+    later(done, any ? 3000 : 2200);
+  }, 2200);
 }
 function pResult(live) {
   if (live) return reveal(() => pResult(false));
