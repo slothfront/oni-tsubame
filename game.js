@@ -3,15 +3,17 @@ const $ = (q, e = document) => e.querySelector(q), $$ = (q, e = document) => [..
 const KEY = 'oni-tsubame:';
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(KEY + k)) || d; } catch { return d; } };
 const save = (k, v) => { try { v === null ? localStorage.removeItem(KEY + k) : localStorage.setItem(KEY + k, JSON.stringify(v)); } catch {} };
-const LIM = { goal: [10, 60], max: [1, 5], inn: [3, 10], P: [3, 5], life: [1, 5], N: [12, 48] };
+const LIM = { goal: [10, 60], max: [1, 5], inn: [3, 10], P: [3, 5], life: [1, 5], N: [12, 48], pg: [100, 550] };
 const old = load('opt', {});
 if (!old.v && old.goal === 30) delete old.goal;      // 初めの点数を30→40に変えた（2027-01-01）。前の初期値のまま残っている端末も40に
-const opt = Object.assign({ goal: 40, max: 3, inn: 8, zero: true, snd: true, names: ['', ''], P: 4, life: 3, N: 32, stage: true, bluff: true, pn: [] }, old, { v: 10 });
+const opt = Object.assign({ goal: 40, max: 3, inn: 8, zero: true, snd: true, names: ['', ''], P: 4, life: 3, N: 32, pg: 250, stage: true, bluff: true, pn: [] }, old, { v: 11 });
 if (old.v === 3 && old.life === 2) opt.life = 3;      // 初めの回数を2人用と同じ3回に
-const AUTO = { 3: 24, 4: 32, 5: 48 };   // 3人以上：人数→雲の数。雲はもどらないので人数ぶん多くする
+const NOGOAL = 550;   // 勝つ得点の設定が550＝なし
+const AUTO = { 3: [24, 200], 4: [32, 250], 5: [48, 400] };   // 3人以上：人数→[雲の数, 勝つ得点]。雲はもどらないので人数ぶん多くする
 if (opt.P > 5) opt.P = 5;      // 3〜5人に絞った（2027-01-01）
-if (old.P && old.v < 10) opt.N = AUTO[opt.P];
-{ const s = load('game', null); if (s && s.m && s.v !== 5) save('game', null); }   // 前の生き残り勝負の途中は続けられない
+if (old.P && old.v < 10) opt.N = AUTO[opt.P][0];
+if (!(old.v >= 11)) opt.pg = AUTO[opt.P][1];
+{ const s = load('game', null); if (s && s.m && s.v !== 6) save('game', null); }   // 前の生き残り勝負の途中は続けられない
 const NOEND = 10;   // 回数の設定が10＝上限なし
 const inning = s => `${(s.half >> 1) + 1}回${s.half % 2 ? '裏' : '表'}`, ofInn = s => s.inn < NOEND ? (s.half >> 1) + 1 === s.inn ? '最終回' : `全${s.inn}回` : '回数の上限なし';
 let g = null, cur = 'home', sel = 0, timers = [];
@@ -161,7 +163,7 @@ function home() { timers.forEach(clearTimeout); try { navigator.vibrate && navig
 
 /* ---- 設定 ---- */
 function drawOpt() {
-  for (const k in LIM) { $('#v' + k).textContent = k === 'inn' && opt[k] === NOEND ? 'なし' : opt[k]; $$(`[data-k=${k}]`).forEach(b => b.disabled = opt[k] === LIM[k][+b.dataset.d > 0 ? 1 : 0]); }
+  for (const k in LIM) { $('#v' + k).textContent = (k === 'inn' && opt[k] === NOEND) || (k === 'pg' && opt[k] === NOGOAL) ? 'なし' : opt[k]; $$(`[data-k=${k}]`).forEach(b => b.disabled = opt[k] === LIM[k][+b.dataset.d > 0 ? 1 : 0]); }
   $$('[data-t]').forEach(b => b.setAttribute('aria-checked', opt[b.dataset.t])); [0, 1].forEach(i => { $('#n' + i).value = opt.names[i]; });
 }
 $$('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; opt[k] = Math.max(LIM[k][0], Math.min(LIM[k][1], opt[k] + +b.dataset.d)); save('opt', opt); drawOpt(); });
