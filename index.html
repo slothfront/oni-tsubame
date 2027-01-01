@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#101a2c">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-@font-face{font-family:Dai;src:url(font/dai-v10.woff2) format('woff2');font-display:swap}
-@font-face{font-family:Hon;src:url(font/hon-v10.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Dai;src:url(font/dai-v11.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Hon;src:url(font/hon-v11.woff2) format('woff2');font-display:swap}
 :root{--yoru:#101a2c;--kumo:#2b3a55;--tsuno:#f4ecd8;--inazuma:#ffe566;--usu:#b9c6da;color-scheme:dark}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html{overscroll-behavior-y:none}
@@ -84,7 +84,7 @@ h2{font-size:36px}
 .lv b{display:block;font:400 23px/1.05 Dai,serif}.ask small{display:block;font:15px/1.4 Hon,sans-serif;color:var(--tsuno);margin-top:2px}.cl em{white-space:nowrap}
 .cl.low{opacity:.28}.cl.tr b,.cl.tr{color:var(--inazuma)}.cl.tr .c{filter:brightness(1.3) drop-shadow(0 0 9px #ffe566)}#psetup .num{font-size:30px}#pick.party .main{position:sticky;bottom:0;z-index:5;flex:none}#psetup .row{min-height:64px}
 .cl.man{display:block;font:400 24px/1.2 Dai,serif;background:#101a2ccc;border-radius:12px;margin:5px 10px;max-height:84px}.cl.man.sel{background:var(--inazuma);color:#1a2136}.cl.man::after{content:none!important}#pick.bet{background-image:linear-gradient(#101a2c66,#101a2caa),url(img/sky.jpg)}
-.lv small{white-space:pre-line}
+.lv small{white-space:pre-line}#res.open .line,#res.open .main{visibility:hidden}#res.open .lead{font:400 28px/1.35 Dai,serif;color:#fff;text-shadow:0 2px 12px #000,0 0 4px #000}
 /* 勝負 */
 #cover .who{font:400 42px/1.25 Dai,serif;overflow-wrap:anywhere}
 .hide{position:absolute!important;left:50%;top:13%;width:min(84%,38dvh);aspect-ratio:1;translate:-50% 0;pointer-events:none}.hide img{position:absolute}.hide .t{width:82%;left:8%;top:-4%}.hide .c{width:112%;left:-6%;top:42%}#cover.oni .hide{display:none}
@@ -110,12 +110,12 @@ dialog{margin:auto;width:min(340px,88vw);border:0;border-radius:16px;background:
 <li>決めた点数に先に届けば勝ち。決めた回数<span class="biri">ビリビリ</span>したら負け。最後の回の裏が終わるか、雲が残り1つになったら、点数の多いほうが勝ちです。</li></ol><h3>3〜5人で（みんなで点取り）</h3><p class="lead">2人のときと同じで、無事なら番号が点になって雲が消えます。違うのは次のところです。</p><ol>
 <li>鬼は1人、ほかは全員ツバメ。全員が1回ずつ鬼をしたら1周で、3周で終わりです。</li>
 <li>鬼は雷の雲をこっそり決めたあと、高い雲を1つ「ここに落とす」と宣言します。うそでもかまいません。前回と同じ番号は宣言できません。</li>
-<li>ツバメは順番に、みんなの前で雲を1つずつ取ります。宣言の雲に入ってうそを見破れば、点は2倍です。</li>
+<li>ツバメは順番に、みんなの前で雲を1つずつ取ります。宣言の雲は大勝負。うそなら点は2倍、本当なら0点に戻ります。</li>
 <li>人が取った雲にも、2人目まで相乗りできます。無事なら点は半分ずつ（端数は切り捨て）、雷なら2人とも<span class="biri">ビリビリ</span>です。</li>
-<li>点が入るのはツバメだけです。鬼は雷を当てて、ほかの人の点を半分（端数は切り捨て）にします。</li>
+<li>点が入るのはツバメだけです。ほかの雲で<span class="biri">ビリビリ</span>したら、点は半分（端数は切り捨て）になります。</li>
 <li>点は1周目が1倍、2周目が2倍、3周目が3倍。雷は2周目から2発になります（3人のときは3周目だけ2発）。</li>
 <li>決めた回数<span class="biri">ビリビリ</span>した人は脱落します。でも毎回「だれが落ちるか」を予想でき、当たれば命1つで復活します。点は残ります。</li>
-<li>3周が終わって点数のいちばん多い人が勝ちです。途中で決めた点数に届いて首位になるか、最後の1人になっても勝ち。雲が足りなくなったときも、そこで終わりです。</li></ol>
+<li>3周が終わって点数のいちばん多い人が勝ちです。途中で最後の1人になるか、雲が足りなくなったときは、そこで終わりです。</li></ol>
 <button class="main" data-back>わかった</button></section>
 
 <section class="s top" id="setup" data-noptr><button class="back" data-back>戻る</button><h2>勝負の決まり</h2>
@@ -133,9 +133,8 @@ dialog{margin:auto;width:min(340px,88vw);border:0;border-radius:16px;background:
 <div class="names" id="pnames"></div>
 <div class="row"><div>脱落する<span class="biri">ビリビリ</span><small>この回数で脱落</small></div><div class="step"><button data-k="life" data-d="-1" aria-label="命を減らす">−</button><div class="num" id="vlife"></div><button data-k="life" data-d="1" aria-label="命を増やす">＋</button></div></div>
 <div class="row"><div>雲の数<small>人数で自動</small></div><div class="step"><button data-k="N" data-d="-4" aria-label="雲を減らす">−</button><div class="num" id="vN"></div><button data-k="N" data-d="4" aria-label="雲を増やす">＋</button></div></div>
-<div class="row"><div>勝ちになる点数<small>人数で自動</small></div><div class="step"><button data-k="pg" data-d="-10" aria-label="点数を減らす">−</button><div class="num" id="vpg"></div><button data-k="pg" data-d="10" aria-label="点数を増やす">＋</button></div></div>
 <div class="row"><div id="lt">後半ほど高得点<small>1周目1倍・2周目2倍・3周目3倍</small></div><button class="sw" role="switch" data-t="stage" aria-labelledby="lt"></button></div>
-<div class="row"><div id="lb">鬼の宣言<small>うそを見破れば点が2倍</small></div><button class="sw" role="switch" data-t="bluff" aria-labelledby="lb"></button></div>
+<div class="row"><div id="lb">鬼の宣言<small>うそなら2倍、本当なら0点</small></div><button class="sw" role="switch" data-t="bluff" aria-labelledby="lb"></button></div>
 <div class="row"><div id="ls2">音を鳴らす<small>太鼓と雷の音</small></div><button class="sw" role="switch" data-t="snd" aria-labelledby="ls2"></button></div>
 <button class="main" id="bPGo">勝負を始める</button></section>
 
