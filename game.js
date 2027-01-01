@@ -1,0 +1,212 @@
+'use strict';
+const $ = (q, e = document) => e.querySelector(q), $$ = (q, e = document) => [...e.querySelectorAll(q)];
+const KEY = 'oni-tsubame:';
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(KEY + k)) || d; } catch { return d; } };
+const save = (k, v) => { try { v === null ? localStorage.removeItem(KEY + k) : localStorage.setItem(KEY + k, JSON.stringify(v)); } catch {} };
+const LIM = { goal: [10, 60], max: [1, 5] };
+const opt = Object.assign({ goal: 30, max: 3, zero: true, snd: true, names: ['', ''] }, load('opt', {}));
+let g = null, cur = 'home', sel = 0, timers = [];
+const MAP = [0, 1, 2, 3, 2, 0, 3, 1, 3, 2, 1, 0];
+
+/* ---- 勝負の決まり（画面とは別） ---- */
+function newGame(o) {
+  return { names: o.names.map((n, i) => n.trim() || (i ? 'プレイヤー2' : 'プレイヤー1')), goal: o.goal, max: o.max, zero: o.zero,
+    pts: [0, 0], zap: [0, 0], left: Array.from({ length: 12 }, (_, i) => i + 1), oni: 0, trap: 0, hide: 0, phase: 'coverOni', hit: false, win: null };
+}
+function judge(s) {
+  const t = 1 - s.oni;
+  s.hit = s.trap === s.hide;
+  if (s.hit) { s.zap[t]++; if (s.zero) s.pts[t] = 0; } else { s.pts[t] += s.hide; s.left = s.left.filter(n => n !== s.hide); }
+  s.win = s.zap[t] >= s.max ? s.oni : s.pts[t] >= s.goal ? t : null;
+  if (s.win === null && s.left.length <= 1) {
+    const d = s.pts[0] - s.pts[1] || s.zap[1] - s.zap[0];
+    s.win = d > 0 ? 0 : d < 0 ? 1 : 2;              // 2＝引き分け
+  }
+  s.phase = 'result';
+}
+function nextRound(s) { s.oni = 1 - s.oni; s.trap = s.hide = 0; s.phase = 'coverOni'; }
+
+/* ---- 音・振動 ---- */
+let ac = null;
+function audio() {
+  if (!opt.snd) return null;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch { ac = null; }
+  return ac;
+}
+function drum(v = 1) {
+  const a = audio(); if (!a) return;
+  const o = a.createOscillator(), e = a.createGain(), t = a.currentTime;
+  o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(46, t + .35);
+  e.gain.setValueAtTime(v, t); e.gain.exponentialRampToValueAtTime(.001, t + .7);
+  o.connect(e).connect(a.destination); o.start(t); o.stop(t + .7);
+}
+function thunder() {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime, b = a.createBuffer(1, a.sampleRate * 2.4, a.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const n = a.createBufferSource(), f = a.createBiquadFilter(), e = a.createGain(); n.buffer = b; f.type = 'lowpass';
+  f.frequency.setValueAtTime(7000, t); f.frequency.exponentialRampToValueAtTime(120, t + 1.4);
+  e.gain.setValueAtTime(.9, t); e.gain.exponentialRampToValueAtTime(.3, t + .25); e.gain.exponentialRampToValueAtTime(.001, t + 2.4);
+  n.connect(f).connect(e).connect(a.destination); n.start(t); drum(.8);
+}
+function chirp() {
+  const a = audio(); if (!a) return;
+  [0, .13, .3].forEach((w, i) => { const o = a.createOscillator(), e = a.createGain(), t = a.currentTime + w;
+    o.frequency.setValueAtTime(2300 + i * 250, t); o.frequency.exponentialRampToValueAtTime(3500, t + .09);
+    e.gain.setValueAtTime(.16, t); e.gain.exponentialRampToValueAtTime(.001, t + .11); o.connect(e).connect(a.destination); o.start(t); o.stop(t + .12); });
+}
+const BIRI = [350, 40, 120, 40, 120, 40, 700];
+const buzz = () => { try { return !!navigator.vibrate && navigator.vibrate(BIRI); } catch { return false; } };
+
+/* ---- 画面 ---- */
+function show(id) { cur = id; $$('.s').forEach(s => s.classList.toggle('on', s.id === id)); $('#' + id).scrollTop = 0; }
+const inGame = () => ['cover', 'pick', 'count', 'res'].includes(cur);
+const bolt = on => `<svg viewBox="0 0 17 24" class="${on ? 'x' : ''}"><path d="M10 1 2 13h5l-2 10L15 9H9l4-8z"/></svg>`;
+function score(el) {
+  el.replaceChildren(...[0, 1].map(i => {
+    const d = document.createElement('div'), n = document.createElement('span'), p = document.createElement('div'), z = document.createElement('div');
+    n.textContent = g.names[i]; p.className = 'num'; p.textContent = g.pts[i]; z.className = 'bolts';
+    z.setAttribute('role', 'img'); z.setAttribute('aria-label', `ビリビリ ${g.zap[i]}回／${g.max}回で負け`);
+    z.innerHTML = Array.from({ length: g.max }, (_, k) => bolt(k < g.zap[i])).join(''); d.append(n, p, z); return d;
+  }));
+}
+function cover() {
+  const o = g.phase === 'coverOni', who = g.names[o ? g.oni : 1 - g.oni];
+  $('#cover').className = 's art ' + (o ? 'oni' : 'tori'); show('cover');
+  $('#cover .who').replaceChildren(...[`${who}さんは`, o ? '鬼' : 'ツバメ'].map(t => Object.assign(document.createElement('span'), { textContent: t })));
+  $('#cover .lead').textContent = o ? `スマホを${who}さんへ。雷を仕込む間、相手は画面を見ないでください。` : `雷は仕込まれました。スマホを${who}さんへ渡してください。`;
+  $('#bTake').textContent = o ? '雷を仕込む' : '隠れる雲を選ぶ';
+}
+function pick() {
+  const o = g.phase === 'coverOni'; sel = 0;
+  $('#pick').className = 's ' + (o ? 'oni' : 'tori'); show('pick'); score($('#pick .score'));
+  $('#pick .ask').textContent = o ? 'どの雲に雷を仕込む？' : 'どの雲に隠れる？';
+  $('#pick .grid').innerHTML = Array.from({ length: 12 }, (_, i) => `<button class="cl ${g.left.includes(i + 1) ? '' : 'gone'}" ${g.left.includes(i + 1) ? '' : 'disabled aria-hidden="true"'} data-n="${i + 1}" aria-pressed="false" aria-label="${i + 1}番の雲"><img class="t" src="img/swallow.webp" alt=""><img class="c" src="img/cloud${MAP[i]}.webp" alt=""><b>${i + 1}</b></button>`).join('');
+  pickBtn();
+}
+function pickBtn() {
+  const o = g.phase === 'coverOni', b = $('#bPick'); b.disabled = !sel;
+  b.textContent = sel ? `${sel}番に${o ? '雷を仕込む' : '隠れる'}` : '雲を選んでください';
+}
+function count() {
+  show('count'); $('#count .lead').textContent = `${g.names[1 - g.oni]}さんは${g.hide}番の雲に隠れた`;
+  const n = $('#count .num'); $$('img', n).forEach(m => m.classList.remove('on')); timers.forEach(clearTimeout);
+  timers = [3, 2, 1].map((v, i) => setTimeout(() => { $$('img', n).forEach(m => m.classList.toggle('on', +m.dataset.v === v)); n.setAttribute('aria-label', '〇一二三'[v]); n.classList.remove('go'); void n.offsetWidth; n.classList.add('go'); drum(.6 + i * .2); }, i * 1000));
+  timers.push(setTimeout(() => { judge(g); persist(); result(true); }, 3000));
+}
+function result(live) {
+  const r = $('#res'), t = 1 - g.oni, over = g.win !== null;
+  r.className = 's art ' + (g.hit ? 'hit' : 'safe'); show('res'); score($('#res .score'));
+  const text = () => {
+    r.style.backgroundImage = `url(img/${g.hit ? 'zapped' : 'safe'}.jpg)`;
+    $('#res .big').textContent = g.hit ? 'ビリビリ！' : 'セーフ';
+    $('#res .lead').textContent = g.hit ? `${g.hide}番は雷の雲だった。${g.zero ? '点数は0に戻ります。' : '点数はそのまま。'}` : `${g.names[t]}さんに${g.hide}点。雷は${g.trap}番でした。`;
+  };
+  $('#bNext').textContent = over ? '結果を見る' : '交代して次へ'; $('#bHome').hidden = true;
+  if (live && g.hit) {
+    $('#res .big').textContent = $('#res .lead').textContent = ''; r.style.backgroundImage = 'url(img/strike.jpg)';
+    r.classList.add('shake'); const f = $('#flash'); f.classList.remove('f'); void f.offsetWidth; f.classList.add('f');
+    $('#bNext').disabled = true; buzz(); thunder();
+    timers.push(setTimeout(() => { r.classList.remove('shake'); text(); $('#bNext').disabled = false; }, 1500));
+  } else { text(); $('#bNext').disabled = false; if (live) chirp(); }
+}
+function finish() {
+  g.phase = 'end'; save('game', null);
+  const r = $('#res'), w = g.win, byZap = w < 2 && g.zap[1 - w] >= g.max;
+  r.className = 's art'; r.style.backgroundImage = `url(img/${byZap ? 'strike' : 'safe'}.jpg)`; show('res'); score($('#res .score'));
+  $('#res .big').textContent = w === 2 ? '引き分け' : '勝負あり';
+  $('#res .lead').textContent = w === 2 ? '点数もビリビリも同じでした。' : `${g.names[w]}さんの勝ち。` + (byZap ? `${g.names[1 - w]}さんがビリビリ${g.max}回。` : g.pts[w] >= g.goal ? `${g.goal}点に届きました。` : '雲が残り1つになりました。');
+  $('#bNext').textContent = '鬼を入れ替えてもう一度'; $('#bNext').disabled = false; $('#bHome').hidden = false;
+}
+const persist = () => save('game', g);
+function enter() { ({ coverOni: cover, coverTori: cover, count, result: () => result(false) })[g.phase](); }
+function home() { timers.forEach(clearTimeout); try { navigator.vibrate && navigator.vibrate(0); } catch {} g = null; const s = load('game', null); $('#bResume').hidden = !s; show('home'); }
+
+/* ---- 設定 ---- */
+function drawOpt() {
+  for (const k in LIM) { $('#v' + k).textContent = opt[k]; $$(`[data-k=${k}]`).forEach(b => b.disabled = opt[k] === LIM[k][+b.dataset.d > 0 ? 1 : 0]); }
+  $$('[data-t]').forEach(b => b.setAttribute('aria-checked', opt[b.dataset.t])); [0, 1].forEach(i => { $('#n' + i).value = opt.names[i]; });
+}
+$$('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; opt[k] = Math.max(LIM[k][0], Math.min(LIM[k][1], opt[k] + +b.dataset.d)); save('opt', opt); drawOpt(); });
+$$('[data-t]').forEach(b => b.onclick = () => { opt[b.dataset.t] = !opt[b.dataset.t]; save('opt', opt); drawOpt(); if (b.dataset.t === 'snd') drum(); });
+[0, 1].forEach(i => $('#n' + i).oninput = e => { opt.names[i] = e.target.value; save('opt', opt); });
+$('#bTry').onclick = () => { $('#vmsg').textContent = buzz() ? '震えないときは、スマホの設定で振動がオフかもしれません' : 'このスマホのブラウザは振動に対応していません。音と光で知らせます'; };
+
+/* ---- 操作 ---- */
+const open = id => { history.pushState({ s: id }, ''); show(id); };
+$('#bStart').onclick = () => { drawOpt(); open('setup'); };
+$('#bRules').onclick = () => open('rules');
+$$('[data-back]').forEach(b => b.onclick = () => history.back());
+function begin(s) { g = s; persist(); audio(); wake(); enter(); }
+$('#bGo').onclick = () => { history.replaceState({ s: 'game' }, ''); begin(newGame(opt)); };
+$('#bResume').onclick = () => { const s = load('game', null); if (s) { history.pushState({ s: 'game' }, ''); begin(s); } };
+$('#bTake').onclick = pick;
+$('#pick .grid').onclick = e => { const b = e.target.closest('.cl'); if (!b || b.disabled) return; sel = +b.dataset.n; $$('.cl').forEach(c => { c.classList.toggle('sel', c === b); c.setAttribute('aria-pressed', c === b); }); pickBtn(); };
+$('#bPick').onclick = () => {
+  if (!sel) return;
+  if (g.phase === 'coverOni') { g.trap = sel; g.phase = 'coverTori'; sel = 0; $('#pick .grid').innerHTML = ''; persist(); cover(); }
+  else { g.hide = sel; g.phase = 'count'; persist(); audio(); count(); }
+};
+$('#bNext').onclick = () => {
+  if (g.phase === 'end') { opt.names = [opt.names[1], opt.names[0]]; save('opt', opt); const n = newGame(g); n.names = [g.names[1], g.names[0]]; return begin(n); }
+  if (g.win !== null) return finish();
+  nextRound(g); persist(); enter();
+};
+$('#bHome').onclick = () => history.back();
+
+/* 戻る：勝負の途中は確認する。仕込んだ雷が見える画面へは戻らない */
+const dlg = $('#quit'); let leaving = false;
+history.replaceState({ s: 'home' }, '');
+addEventListener('popstate', e => {
+  const s = (e.state && e.state.s) || 'home';
+  if (inGame() && g && g.phase !== 'end' && !leaving) { history.pushState({ s: 'game' }, ''); if (dlg.open) dlg.close(); else if (cur !== 'count') dlg.showModal(); return; }
+  leaving = false; if (dlg.open) dlg.close();
+  if (s === 'setup') { drawOpt(); show('setup'); } else if (s === 'rules') show('rules'); else { if (s === 'game') history.replaceState({ s: 'home' }, ''); home(); }
+});
+$('#bStay').onclick = () => dlg.close();
+$('#bQuit').onclick = () => { leaving = true; dlg.close(); history.back(); };
+
+let lock = null;
+async function wake() { try { lock = await navigator.wakeLock.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && g) wake(); });
+
+// 引っぱって更新（2026-11-29 本人「スマホの『戻る』と『更新』の操作を設定して」）
+// いちばん上で指を下へ引くと「離すと更新」→離すと onRefresh()。入力欄の上・2本指・横スワイプでは動かない。
+// ブラウザ自身の引っぱり更新とぶつからないよう、CSSで html { overscroll-behavior-y: none; } にしておく
+function pullToRefresh(onRefresh) {
+  const TH = 80, bar = document.createElement('div');
+  bar.setAttribute('aria-hidden', 'true');
+  bar.style.cssText = 'position:fixed;left:50%;top:0;z-index:9999;transform:translate(-50%,-60px);padding:8px 16px;border-radius:0 0 12px 12px;' +
+    'background:rgba(30,30,30,.86);color:#fff;font:600 13px/1.4 system-ui,sans-serif;letter-spacing:.04em;pointer-events:none;opacity:0;transition:none;' +
+    'padding-top:calc(8px + env(safe-area-inset-top,0px))';
+  document.body.appendChild(bar);
+  let y0 = null, x0 = 0, dy = 0, busy = false;
+  const reset = () => { bar.style.transition = 'transform .2s, opacity .2s'; bar.style.transform = 'translate(-50%,-60px)'; bar.style.opacity = '0'; };
+  addEventListener('touchstart', e => {
+    const t = e.target;
+    y0 = (!busy && e.touches.length === 1 && (document.scrollingElement || document.documentElement).scrollTop <= 0 &&
+      !(t.closest && t.closest('input,textarea,select,[contenteditable],[data-noptr]'))) ? e.touches[0].clientY : null;
+    x0 = e.touches[0].clientX; dy = 0; bar.style.transition = 'none';
+  }, { passive: true });
+  addEventListener('touchmove', e => {
+    if (y0 === null) return;
+    dy = e.touches[0].clientY - y0;
+    if (Math.abs(e.touches[0].clientX - x0) > Math.abs(dy)) { y0 = null; reset(); return; }   // 横に動かしたら引っぱりではない
+    if (dy <= 0) { bar.style.opacity = '0'; return; }
+    bar.textContent = dy > TH ? '↻ 離すと更新' : '↓ 引っぱって更新';
+    bar.style.transform = 'translate(-50%,' + (Math.min(dy, TH + 40) * 0.6 - 60) + 'px)';
+    bar.style.opacity = String(Math.min(1, dy / TH));
+  }, { passive: true });
+  addEventListener('touchend', () => {
+    if (y0 !== null && dy > TH) {
+      busy = true; bar.textContent = '更新しています…';
+      Promise.resolve().then(onRefresh).catch(() => {}).then(() => { busy = false; reset(); });
+    } else reset();
+    y0 = null; dy = 0;
+  });
+}
+
+pullToRefresh(async () => { try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch {} location.reload(); });
+if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+home();
+['strike', 'zapped', 'safe', 'watch', 'sky'].forEach(n => { new Image().src = `img/${n}.jpg`; });

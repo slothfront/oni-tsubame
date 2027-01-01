@@ -1,1 +1,7 @@
-# oni-tsubame
+# 鬼とツバメ
+
+1台のスマホを渡し合って遊ぶ、2人用の読み合いゲーム。鬼が12個の雲の1つに雷を仕込み、ツバメが隠れる雲を選ぶ。
+
+遊ぶ：https://slothfront.github.io/oni-tsubame/
+
+字：Kaisei Tokumin・Zen Kaku Gothic New（SIL Open Font License 1.1）
