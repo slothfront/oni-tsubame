@@ -1,7 +1,7 @@
 'use strict';
 /* 3人以上の点取り勝負。game.js のあとに読む。
    2人用と同じ形（番号が点・無事なら雲が消える・当たると点が半分・決めた回数で脱落）を人数ぶんに広げたもの。
-   足したもの：ツバメは順番に取る／相乗り（1つの雲に2人まで・点は半分ずつ・端数切り捨て）／鬼の宣言（設定で切れる）／予想して復活。
+   足したもの：ツバメは順番に取る／相乗り（1つの雲に2人まで・点は半分ずつ・端数は繰り上げ）／鬼の宣言（設定で切れる）／予想して復活。
    全員が1回ずつ鬼をしたら1周。点は1周目1倍・2周目2倍・3周目3倍、雷は2周目から2発（3人のときは3周目だけ2発）、3周で終わり。
    2027-01-01の試し遊び（フジ子とGemini）で直したこと：当たると0点→半分（全員0点で終わった）／雷3発は多すぎて読み合いにならない→2発まで／同じ番号を続けて宣言できない・脱落した人は「だれが落ちるか」を当てれば命1つで復活
    宣言＝残った雲の高いほう半分から1つ「ここに落とす」と言う（うそでもよい）。その雲が無事なら2倍（落ちたらほかの雲と同じで半分。0点にすると怖くて入れず、試し遊びの評価が下がった）。
@@ -28,11 +28,11 @@ const canSay = (s, n) => s.left.includes(n) && s.left.indexOf(n) >= s.left.lengt
   worth = (s, n) => n * (n === s.say ? 2 : 1) * mul(s);
 const riders = (s, n) => s.order.filter(i => s.pick[i] === n), SEAT = 2;
 function judgeParty(s) {
-  s.hit = s.order.filter(i => s.trap.includes(s.pick[i])); s.got = Array(s.P).fill(0);
+  s.hit = s.order.filter(i => s.trap.includes(s.pick[i])); s.got = Array(s.P).fill(0); s.was = s.pts.slice();
   if (s.bluff) { s.truth = s.trap.includes(s.say); (s.truth ? s.yes : s.no)[s.oni]++; }
   s.order.forEach(i => {
     const n = s.pick[i];
-    if (s.hit.includes(i)) { s.f[i]--; s.pts[i] >>= 1; } else { s.got[i] = Math.floor(worth(s, n) / riders(s, n).length); s.left = s.left.filter(x => x !== n); }
+    if (s.hit.includes(i)) { s.f[i]--; s.pts[i] = Math.ceil(s.pts[i] / 2); } else { s.got[i] = Math.ceil(worth(s, n) / riders(s, n).length); s.left = s.left.filter(x => x !== n); }
   });
   s.got.forEach((v, i) => { s.pts[i] += v; });
   s.out = s.hit.filter(i => s.f[i] <= 0);
@@ -56,7 +56,7 @@ function lives(el, rows) {               // 名前・命・点。rows＝結果�
     nm.textContent = n; h.setAttribute('role', 'img'); h.setAttribute('aria-label', `命 残り${g.f[i]}`); p.textContent = g.f[i] > 0 ? g.pts[i] : '−';
     h.innerHTML = Array.from({ length: g.L }, (_, k) => `<svg viewBox="0 0 24 22" class="${k < g.f[i] ? '' : 'no'}"><path d="M12 20C2 13 1 9 1.500 6.500 2.500 1 9 0 12 5c3-5 9.500-4 10.500 1.500C23 9 22 13 12 20z"/></svg>`).join('');
     d.className = (g.f[i] <= 0 ? 'dead ' : '') + (!rows && g.phase === 'pPick' && g.order[g.k] === i ? 'now ' : '') + (rows && g.hit.includes(i) ? 'hitp' : '');
-    t.textContent = rows ? (i === g.oni ? '鬼' : !g.order.includes(i) ? (g.back.includes(i) ? '復活' : '脱落') : `${g.pick[i]}番${g.P > 4 ? '\n' : ' '}` + (g.out.includes(i) ? '脱落' : g.hit.includes(i) ? '命−1' : `＋${g.got[i]}`)) : g.f[i] <= 0 ? '脱落' : i === g.oni ? '鬼' : g.pick[i] ? `${g.pick[i]}番` : '';
+    t.textContent = rows ? (i === g.oni ? '鬼' : !g.order.includes(i) ? (g.back.includes(i) ? '復活' : '脱落') : `${g.pick[i]}番${g.P > 4 ? '\n' : ' '}` + (g.out.includes(i) ? '脱落' : g.hit.includes(i) ? (g.was ? `${g.was[i]}→${g.pts[i]}` : '命−1') : `＋${g.got[i]}`)) : g.f[i] <= 0 ? '脱落' : i === g.oni ? '鬼' : g.pick[i] ? `${g.pick[i]}番` : '';
     d.append(nm, p, h, t); return d;
   }));
 }
@@ -90,7 +90,7 @@ function pBtn() {
   if (g.phase === 'pBet') { b.disabled = !sel; b.textContent = sel ? `${g.names[sel - 1]}さんが落ちると予想` : '1人選んでください'; return; }
   b.disabled = o ? r > 0 : !sel;
   b.textContent = o ? (r ? `あと${r}個選んでください` : g.b > 3 ? `${g.b}個の雲に雷を落とす` : `${g.trap.slice().sort((x, y) => x - y).join('・')}番に雷を落とす`)
-    : g.phase === 'pSay' ? (sel ? `「${sel}番に落とす」と宣言` : '雲を選んでください') : sel && riders(g, sel).length ? `${sel}番に相乗り（${Math.floor(worth(g, sel) / 2)}点ずつ）` : sel ? `${sel}番に隠れる` + (worth(g, sel) > sel ? `（${worth(g, sel)}点）` : '') : '雲を選んでください';
+    : g.phase === 'pSay' ? (sel ? `「${sel}番に落とす」と宣言` : '雲を選んでください') : sel && riders(g, sel).length ? `${sel}番に相乗り（${Math.ceil(worth(g, sel) / 2)}点ずつ）` : sel ? `${sel}番に隠れる` + (worth(g, sel) > sel ? `（${worth(g, sel)}点）` : '') : '雲を選んでください';
 }
 function pTap(b) {
   const n = +b.dataset.n, o = g.phase === 'pOni';
@@ -131,7 +131,7 @@ function reveal(done) {                  // 雲を低い番号から1つずつ�
     r.className = 's art party open on'; put(`${n}番`, who, 'watch');
     $('#res .tiles').innerHTML = tile((n - 1) % 12 + 1, 'bird', dec ? '宣言の雲' : '').replace(/<b>\d+/, `<b>${n}`); drum(dec ? 1 : .7); if (dec) later(() => drum(1), 600);
     later(() => {
-      if (hit) { r.className = 's art party open hit shake on'; put('ビリビリ！', `${who}は点が半分`, 'strike-v2'); f.classList.remove('f'); void f.offsetWidth; f.classList.add('f'); buzz(); thunder(); later(() => step(k + 1), 1500); }
+      if (hit) { r.className = 's art party open hit shake on'; put('ビリビリ！', w.map(i => `${g.names[i]}さん ${g.was[i]}点→${g.pts[i]}点`).join('、'), 'strike-v2'); f.classList.remove('f'); void f.offsetWidth; f.classList.add('f'); buzz(); thunder(); later(() => step(k + 1), 1500); }
       else { r.className = 's art party open on'; put('セーフ', `${who}に${g.got[w[0]]}点${w.length > 1 ? 'ずつ' : ''}`, 'safe'); chirp(); later(() => step(k + 1), 1100); }
     }, dec ? 1400 : 900);
   };
@@ -145,7 +145,7 @@ function pResult(live) {
     r.style.backgroundImage = `url(img/${any ? 'zapped' : 'safe'}.jpg)`;
     $('#res .big').textContent = any ? 'ビリビリ！' : '全員セーフ';
     $('#res .tiles').innerHTML = g.trap.slice().sort((a, b) => a - b).map(n => { const h = g.hit.some(i => g.pick[i] === n); return tile((n - 1) % 12 + 1, 'zap' + (h ? ' bird' : ''), h ? '命中' : '空').replace(/<b>\d+/, `<b>${n}`); }).join('');
-    $('#res .lead').textContent = (g.bluff ? `${g.say}番の宣言は${g.truth ? '本当' : 'うそ'}でした。` : '') + (g.out.length ? `${san(g.out.map(i => g.names[i]))}は脱落。` + (g.win === null ? '次から予想で復活をねらえます。' : '') : '') + (g.back.length ? `${san(g.back.map(i => g.names[i]))}は予想が当たって復活！` : '') + (g.goal && g.win === null && g.draw0 ? `首位が${g.goal}点以上で同点なので、もう1戦。` : '');
+    $('#res .lead').textContent = (g.bluff ? `${g.say}番の宣言は${g.truth ? '本当' : 'うそ'}でした。` : '') + (any ? 'ビリビリした人は点が半分、命が1つ減りました。' : '') + (g.out.length ? `${san(g.out.map(i => g.names[i]))}は脱落。` + (g.win === null ? '次から予想で復活をねらえます。' : '') : '') + (g.back.length ? `${san(g.back.map(i => g.names[i]))}は予想が当たって復活！` : '') + (g.goal && g.win === null && g.draw0 ? `首位が${g.goal}点以上で同点なので、もう1戦。` : '');
   };
   $('#bNext').textContent = g.win !== null ? '結果を見る' : '次の戦いへ'; $('#bHome').hidden = true;
   text(); $('#bNext').disabled = false;
