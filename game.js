@@ -3,30 +3,35 @@ const $ = (q, e = document) => e.querySelector(q), $$ = (q, e = document) => [..
 const KEY = 'oni-tsubame:';
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(KEY + k)) || d; } catch { return d; } };
 const save = (k, v) => { try { v === null ? localStorage.removeItem(KEY + k) : localStorage.setItem(KEY + k, JSON.stringify(v)); } catch {} };
-const LIM = { goal: [10, 60], max: [1, 5] };
+const LIM = { goal: [10, 60], max: [1, 5], inn: [3, 10] };
 const old = load('opt', {});
 if (!old.v && old.goal === 30) delete old.goal;      // 初めの点数を30→40に変えた（2027-01-01）。前の初期値のまま残っている端末も40に
-const opt = Object.assign({ goal: 40, max: 3, zero: true, snd: true, names: ['', ''] }, old, { v: 2 });
+const opt = Object.assign({ goal: 40, max: 3, inn: 8, zero: true, snd: true, names: ['', ''] }, old, { v: 2 });
+const NOEND = 10;   // 回数の設定が10＝上限なし
+const inning = s => `${(s.half >> 1) + 1}回${s.half % 2 ? '裏' : '表'}`, ofInn = s => s.inn < NOEND ? (s.half >> 1) + 1 === s.inn ? '最終回' : `全${s.inn}回` : '回数の上限なし';
 let g = null, cur = 'home', sel = 0, timers = [];
 const MAP = [0, 1, 2, 3, 2, 0, 3, 1, 3, 2, 1, 0];
 
 /* ---- 勝負の決まり（画面とは別） ---- */
 function newGame(o) {
-  return { names: o.names.map((n, i) => n.trim() || (i ? 'プレイヤー2' : 'プレイヤー1')), goal: o.goal, max: o.max, zero: o.zero,
+  return { names: o.names.map((n, i) => n.trim() || (i ? '2人目' : '1人目')), goal: o.goal, max: o.max, zero: o.zero, inn: o.inn, half: 0, log: [[], []],
     pts: [0, 0], zap: [0, 0], left: Array.from({ length: 12 }, (_, i) => i + 1), oni: 0, trap: 0, hide: 0, phase: 'coverOni', hit: false, win: null };
 }
 function judge(s) {
   const t = 1 - s.oni;
   s.hit = s.trap === s.hide;
   if (s.hit) { s.zap[t]++; if (s.zero) s.pts[t] = 0; } else { s.pts[t] += s.hide; s.left = s.left.filter(n => n !== s.hide); }
+  s.log[t].push(s.hit ? 'z' : s.hide);
   s.win = s.zap[t] >= s.max ? s.oni : s.pts[t] >= s.goal ? t : null;
-  if (s.win === null && s.left.length <= 1) {
+  const last = s.inn < NOEND && s.half >= s.inn * 2 - 1;   // 最後の回の裏まで終わった
+  if (s.win === null && (last || s.left.length <= 1)) {
+    s.byInn = last;
     const d = s.pts[0] - s.pts[1] || s.zap[1] - s.zap[0];
     s.win = d > 0 ? 0 : d < 0 ? 1 : 2;              // 2＝引き分け
   }
   s.phase = 'result';
 }
-function nextRound(s) { s.oni = 1 - s.oni; s.trap = s.hide = 0; s.phase = 'coverOni'; }
+function nextRound(s) { s.half++; s.oni = 1 - s.oni; s.trap = s.hide = 0; s.phase = 'coverOni'; }
 
 /* ---- 音・振動 ---- */
 let ac = null;
@@ -71,24 +76,40 @@ function score(el) {
     z.setAttribute('role', 'img'); z.setAttribute('aria-label', `ビリビリ ${g.zap[i]}回／${g.max}回で負け`);
     z.innerHTML = Array.from({ length: g.max }, (_, k) => bolt(k < g.zap[i])).join(''); d.append(n, p, z); return d;
   }));
+  const m = document.createElement('div'); m.className = 'inn'; m.innerHTML = `<b>${inning(g)}</b><small>${ofInn(g)}</small>`; el.children[0].after(m);
 }
+function board(el) {
+  const now = g.half >> 1, cols = g.inn < NOEND ? g.inn : Math.max(5, now + 1), from = Math.max(0, cols - 9), ix = Array.from({ length: cols - from }, (_, i) => from + i);
+  const t = document.createElement('table'), row = (head, cells, sum, cls) => { const r = t.insertRow(); r.className = cls || ''; r.append(head); cells.forEach(c => r.append(c)); r.append(sum); };
+  const cell = (tag, txt, c) => Object.assign(document.createElement(tag), { textContent: txt, className: c || '' });
+  row(cell('th', '回'), ix.map(i => cell('th', i + 1, i === now ? 'now' : '')), cell('th', '計'), 'hd');
+  [1, 0].forEach(p => {                                  // 表に隠れる人（後から鬼）を上に
+    const head = cell('th', ''), nm = cell('span', g.names[p]), z = cell('div', '', 'bolts');
+    z.setAttribute('role', 'img'); z.setAttribute('aria-label', `ビリビリ ${g.zap[p]}回／${g.max}回で負け`);
+    z.innerHTML = Array.from({ length: g.max }, (_, k) => bolt(k < g.zap[p])).join(''); head.append(nm, z);
+    row(head, ix.map(i => { const v = g.log[p][i], c = cell('td', v === 'z' || v === undefined ? '' : v, i === now && (g.half % 2 === 0) === (p === 1) ? 'now' : ''); if (v === 'z') { c.innerHTML = bolt(true); c.setAttribute('aria-label', 'ビリビリ'); } return c; }), cell('td', g.pts[p], 'sum'));
+  });
+  el.replaceChildren(t);
+}
+const tile = (n, cls, label) => `<div class="tile ${cls}"><div><img class="t" src="img/swallow.webp" alt=""><img class="c" src="img/cloud${MAP[n - 1]}.webp" alt=""><b>${n}</b></div><span>${label}</span></div>`;
 function cover() {
   const o = g.phase === 'coverOni', who = g.names[o ? g.oni : 1 - g.oni];
   $('#cover').className = 's art ' + (o ? 'oni' : 'tori'); show('cover');
+  $('#cover .inn').innerHTML = `<b>${inning(g)}</b><small>${ofInn(g)}</small>`;
   $('#cover .who').replaceChildren(...[`${who}さんは`, o ? '鬼' : 'ツバメ'].map(t => Object.assign(document.createElement('span'), { textContent: t })));
-  $('#cover .lead').textContent = o ? `スマホを${who}さんへ。雷を仕込む間、相手は画面を見ないでください。` : `雷は仕込まれました。スマホを${who}さんへ渡してください。`;
-  $('#bTake').textContent = o ? '雷を仕込む' : '隠れる雲を選ぶ';
+  $('#cover .lead').textContent = o ? `スマホを${who}さんへ。雲を選ぶ間、相手は画面を見ないでください。` : `鬼が雷を落とす雲を決めました。スマホを${who}さんへ渡してください。`;
+  $('#bTake').textContent = o ? '雷を落とす雲を選ぶ' : '隠れる雲を選ぶ';
 }
 function pick() {
   const o = g.phase === 'coverOni'; sel = 0;
   $('#pick').className = 's ' + (o ? 'oni' : 'tori'); show('pick'); score($('#pick .score'));
-  $('#pick .ask').textContent = o ? 'どの雲に雷を仕込む？' : 'どの雲に隠れる？';
+  $('#pick .ask').textContent = o ? 'どの雲に雷を落とす？' : 'どの雲に隠れる？';
   $('#pick .grid').innerHTML = Array.from({ length: 12 }, (_, i) => `<button class="cl ${g.left.includes(i + 1) ? '' : 'gone'}" ${g.left.includes(i + 1) ? '' : 'disabled aria-hidden="true"'} data-n="${i + 1}" aria-pressed="false" aria-label="${i + 1}番の雲"><img class="t" src="img/swallow.webp" alt=""><img class="c" src="img/cloud${MAP[i]}.webp" alt=""><b>${i + 1}</b></button>`).join('');
   pickBtn();
 }
 function pickBtn() {
   const o = g.phase === 'coverOni', b = $('#bPick'); b.disabled = !sel;
-  b.textContent = sel ? `${sel}番に${o ? '雷を仕込む' : '隠れる'}` : '雲を選んでください';
+  b.textContent = sel ? `${sel}番に${o ? '雷を落とす' : '隠れる'}` : '雲を選んでください';
 }
 function count() {
   show('count'); $('#count .lead').textContent = `${g.names[1 - g.oni]}さんは${g.hide}番の雲に隠れた`;
@@ -98,11 +119,12 @@ function count() {
 }
 function result(live) {
   const r = $('#res'), t = 1 - g.oni, over = g.win !== null;
-  r.className = 's art ' + (g.hit ? 'hit' : 'safe'); show('res'); score($('#res .score'));
+  r.className = 's art ' + (g.hit ? 'hit' : 'safe'); show('res'); board($('#res .line')); $('#res .tiles').innerHTML = '';
   const text = () => {
     r.style.backgroundImage = `url(img/${g.hit ? 'zapped' : 'safe'}.jpg)`;
     $('#res .big').textContent = g.hit ? 'ビリビリ！' : 'セーフ';
-    $('#res .lead').textContent = g.hit ? `${g.hide}番は雷の雲だった。${g.zero ? '点数は0に戻ります。' : '点数はそのまま。'}` : `${g.names[t]}さんに${g.hide}点。雷は${g.trap}番でした。`;
+    $('#res .tiles').innerHTML = g.hit ? tile(g.trap, 'zap bird', '隠れた雲に雷が落ちた') : tile(g.trap, 'zap', '雷が落ちた雲') + tile(g.hide, 'bird', 'ツバメが隠れた雲');
+    $('#res .lead').textContent = g.hit ? (g.zero ? `${g.names[t]}さんの点数は0に戻ります。` : '点数はそのまま。') : `${g.names[t]}さんに${g.hide}点`;
   };
   $('#bNext').textContent = over ? '結果を見る' : '交代して次へ'; $('#bHome').hidden = true;
   if (live && g.hit) {
@@ -115,9 +137,9 @@ function result(live) {
 function finish() {
   g.phase = 'end'; save('game', null);
   const r = $('#res'), w = g.win, byZap = w < 2 && g.zap[1 - w] >= g.max;
-  r.className = 's art'; r.style.backgroundImage = `url(img/${byZap ? 'strike-v2' : 'safe'}.jpg)`; show('res'); score($('#res .score'));
+  r.className = 's art'; r.style.backgroundImage = `url(img/${byZap ? 'strike-v2' : 'safe'}.jpg)`; show('res'); board($('#res .line')); $('#res .tiles').innerHTML = '';
   $('#res .big').textContent = w === 2 ? '引き分け' : '勝負あり';
-  $('#res .lead').textContent = w === 2 ? '点数もビリビリも同じでした。' : `${g.names[w]}さんの勝ち。` + (byZap ? `${g.names[1 - w]}さんがビリビリ${g.max}回。` : g.pts[w] >= g.goal ? `${g.goal}点に届きました。` : '雲が残り1つになりました。');
+  $('#res .lead').textContent = w === 2 ? (g.byInn ? `${g.inn}回が終わって、` : '') + '点数もビリビリも同じでした。' : `${g.names[w]}さんの勝ち。` + (byZap ? `${g.names[1 - w]}さんがビリビリ${g.max}回。` : g.pts[w] >= g.goal ? `${g.goal}点に届きました。` : g.byInn ? `${g.inn}回が終わりました。` : '雲が残り1つになりました。');
   $('#bNext').textContent = '鬼を入れ替えてもう一度'; $('#bNext').disabled = false; $('#bHome').hidden = false;
 }
 const persist = () => save('game', g);
@@ -126,7 +148,7 @@ function home() { timers.forEach(clearTimeout); try { navigator.vibrate && navig
 
 /* ---- 設定 ---- */
 function drawOpt() {
-  for (const k in LIM) { $('#v' + k).textContent = opt[k]; $$(`[data-k=${k}]`).forEach(b => b.disabled = opt[k] === LIM[k][+b.dataset.d > 0 ? 1 : 0]); }
+  for (const k in LIM) { $('#v' + k).textContent = k === 'inn' && opt[k] === NOEND ? 'なし' : opt[k]; $$(`[data-k=${k}]`).forEach(b => b.disabled = opt[k] === LIM[k][+b.dataset.d > 0 ? 1 : 0]); }
   $$('[data-t]').forEach(b => b.setAttribute('aria-checked', opt[b.dataset.t])); [0, 1].forEach(i => { $('#n' + i).value = opt.names[i]; });
 }
 $$('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; opt[k] = Math.max(LIM[k][0], Math.min(LIM[k][1], opt[k] + +b.dataset.d)); save('opt', opt); drawOpt(); });
@@ -139,7 +161,7 @@ const open = id => { history.pushState({ s: id }, ''); show(id); };
 $('#bStart').onclick = () => { drawOpt(); open('setup'); };
 $('#bRules').onclick = () => open('rules');
 $$('[data-back]').forEach(b => b.onclick = () => history.back());
-function begin(s) { g = s; persist(); audio(); wake(); enter(); }
+function begin(s) { g = s; if (!g.log) Object.assign(g, { inn: NOEND, half: g.oni, log: [[], []] }); persist(); audio(); wake(); enter(); }
 $('#bGo').onclick = () => { history.replaceState({ s: 'game' }, ''); begin(newGame(opt)); };
 $('#bResume').onclick = () => { const s = load('game', null); if (s) { history.pushState({ s: 'game' }, ''); begin(s); } };
 $('#bTake').onclick = pick;
@@ -156,7 +178,7 @@ $('#bNext').onclick = () => {
 };
 $('#bHome').onclick = () => history.back();
 
-/* 戻る：勝負の途中は確認する。仕込んだ雷が見える画面へは戻らない */
+/* 戻る：勝負の途中は確認する。雷を落とす雲が見える画面へは戻らない */
 const dlg = $('#quit'); let leaving = false;
 history.replaceState({ s: 'home' }, '');
 addEventListener('popstate', e => {
