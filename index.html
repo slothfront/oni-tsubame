@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#101a2c">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-@font-face{font-family:Dai;src:url(font/dai-v7.woff2) format('woff2');font-display:swap}
-@font-face{font-family:Hon;src:url(font/hon-v7.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Dai;src:url(font/dai-v9.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Hon;src:url(font/hon-v9.woff2) format('woff2');font-display:swap}
 :root{--yoru:#101a2c;--kumo:#2b3a55;--tsuno:#f4ecd8;--inazuma:#ffe566;--usu:#b9c6da;color-scheme:dark}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html{overscroll-behavior-y:none}
@@ -49,7 +49,7 @@ h2{font-size:36px}
 .score .num{font-size:46px;color:var(--tsuno)}
 .bolts svg{width:17px;height:24px;margin-right:2px;fill:none;stroke:#b9c6da;stroke-width:1.5}.bolts svg.x{fill:var(--inazuma);stroke:var(--inazuma)}
 .inn{text-align:center}.inn b{display:block;font:400 32px/1.1 Dai,serif;color:var(--inazuma);white-space:nowrap}.inn small{color:var(--tsuno);font-size:14px;white-space:nowrap}
-#pick .inn{align-self:center}#cover .inn{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}#cover .inn b{font-size:40px}#cover .inn small{font-size:17px}
+#pick .inn{align-self:center}#cover .inn{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}#cover .inn b{font-size:40px}#cover .inn small{font-size:17px}#cover.party .inn{align-items:center}#cover.party .inn small{line-height:1.35;text-align:left}
 .line table{width:100%;table-layout:fixed;border-collapse:collapse;text-align:center;font-size:16px;line-height:1.2;background:#101a2ccc}
 .line th,.line td{padding:5px 0;border-top:1px solid #b9c6da40;font-weight:400}.line th:first-child{width:23%;text-align:left}.line tr>:last-child{width:13%}.hd th{color:var(--usu);font-size:14px;border:0}
 .line .now{background:var(--inazuma);color:#1a2136}.line .sum{font:400 27px/1 Dai,serif;color:var(--tsuno)}.line th span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -111,6 +111,7 @@ dialog{margin:auto;width:min(340px,88vw);border:0;border-radius:16px;background:
 <li>ツバメは順番に、みんなの前で雲を1つずつ取ります。宣言の雲に入ってうそを見破れば、点は2倍です。</li>
 <li>人が取った雲にも、2人目まで相乗りできます。無事なら点は半分ずつ（端数は切り捨て）、雷なら2人とも<span class="biri">ビリビリ</span>です。</li>
 <li>点が入るのはツバメだけです。鬼は雷を当てて、ほかの人を0点に戻します。</li>
+<li>後の戦いほど点が高くなります。前半（1〜3戦）は1倍、中盤（4〜6戦）は2倍、終盤（7戦から）は3倍。宣言のうそを見破れば、さらに2倍です。</li>
 <li>全員がひと回り鬼をするたびに、雷が1発増えます。消えた雲はもどりません。</li>
 <li>決めた回数<span class="biri">ビリビリ</span>した人は脱落し、鬼の相談役になります。</li>
 <li>決めた点数に届いて首位の人か、最後まで残った1人が勝ちです。雲がツバメの人数より少なくなったら、そこで終わり。点数の多い人が勝ちです。</li></ol>
@@ -130,8 +131,9 @@ dialog{margin:auto;width:min(340px,88vw);border:0;border-radius:16px;background:
 <div class="row"><div>人数<small>3人から8人まで</small></div><div class="step"><button data-k="P" data-d="-1" aria-label="人数を減らす">−</button><div class="num" id="vP"></div><button data-k="P" data-d="1" aria-label="人数を増やす">＋</button></div></div>
 <div class="names" id="pnames"></div>
 <div class="row"><div>脱落する<span class="biri">ビリビリ</span><small>この回数で脱落</small></div><div class="step"><button data-k="life" data-d="-1" aria-label="命を減らす">−</button><div class="num" id="vlife"></div><button data-k="life" data-d="1" aria-label="命を増やす">＋</button></div></div>
-<div class="row"><div>雲の数<small>人数に合わせて自動で変わります</small></div><div class="step"><button data-k="N" data-d="-4" aria-label="雲を減らす">−</button><div class="num" id="vN"></div><button data-k="N" data-d="4" aria-label="雲を増やす">＋</button></div></div>
-<div class="row"><div>勝ちになる点数<small>人数に合わせて自動で変わります</small></div><div class="step"><button data-k="pg" data-d="-10" aria-label="点数を減らす">−</button><div class="num" id="vpg"></div><button data-k="pg" data-d="10" aria-label="点数を増やす">＋</button></div></div>
+<div class="row"><div>雲の数<small>人数で自動</small></div><div class="step"><button data-k="N" data-d="-4" aria-label="雲を減らす">−</button><div class="num" id="vN"></div><button data-k="N" data-d="4" aria-label="雲を増やす">＋</button></div></div>
+<div class="row"><div>勝ちになる点数<small>人数で自動</small></div><div class="step"><button data-k="pg" data-d="-10" aria-label="点数を減らす">−</button><div class="num" id="vpg"></div><button data-k="pg" data-d="10" aria-label="点数を増やす">＋</button></div></div>
+<div class="row"><div id="lt">後半ほど高得点<small>前半1倍・中盤2倍・終盤3倍</small></div><button class="sw" role="switch" data-t="stage" aria-labelledby="lt"></button></div>
 <div class="row"><div id="lb">鬼の宣言<small>うそを見破れば点が2倍</small></div><button class="sw" role="switch" data-t="bluff" aria-labelledby="lb"></button></div>
 <div class="row"><div id="ls2">音を鳴らす<small>太鼓と雷の音</small></div><button class="sw" role="switch" data-t="snd" aria-labelledby="ls2"></button></div>
 <button class="main" id="bPGo">勝負を始める</button></section>
