@@ -36,7 +36,7 @@ function judgeParty(s) {
   });
   s.got.forEach((v, i) => { s.pts[i] += v; });
   s.out = s.hit.filter(i => s.f[i] <= 0);
-  s.back = s.dead.filter(i => s.hit.includes(s.bet[i])); s.back.forEach(i => { s.f[i] = 1; });       // 予想が当たったら復活
+  s.back = s.dead.filter(i => s.hit.includes(s.bet[i])); s.back.forEach(i => { s.f[i] = 1; s.pts[i] = s.pts[s.bet[i]]; });       // 予想が当たったら、雷が落ちた人と同じ点（半分になった後）で復活
   const a = living(s), m = Math.max(...a.map(i => s.pts[i])), t = a.filter(i => s.pts[i] === m);
   s.reach = s.goal > 0 && m >= s.goal && t.length === 1;       // 勝つ得点に届いた首位が1人。同点なら続ける
   s.draw0 = m >= s.goal && t.length > 1;
@@ -111,7 +111,7 @@ function pBet() {                        // 脱落した人が「だれに雷が
   const d = g.dead[g.k], G = $('#pick .grid'); sel = 0;
   $('#pick').className = 's party bet'; show('pick'); lives(PS);
   G.style.gridTemplate = `repeat(${g.order.length},1fr)/1fr`; G.style.minHeight = `${g.order.length * 56}px`;
-  $('#pick .ask').replaceChildren(`${g.names[d]}さん、`, Object.assign(document.createElement('span'), { className: 'nw', textContent: 'だれに雷が落ちる？' }), Object.assign(document.createElement('small'), { textContent: '当たれば命1つで復活。だれにも落ちなければ、また次の番に予想します' }));
+  $('#pick .ask').replaceChildren(`${g.names[d]}さん、`, Object.assign(document.createElement('span'), { className: 'nw', textContent: 'だれに雷が落ちる？' }), Object.assign(document.createElement('small'), { textContent: '当たれば、その人の半分になった点と命1つで復活。だれにも落ちなければ、また次の番に予想します' }));
   G.replaceChildren(...g.order.map(i => { const b = document.createElement('button'); b.className = 'cl man'; b.dataset.n = i + 1; b.setAttribute('aria-pressed', 'false'); b.textContent = `${g.names[i]}さん（${g.pick[i]}番）`; return b; }));
   pBtn();
 }
@@ -153,7 +153,7 @@ function pResult(live) {
     r.style.backgroundImage = `url(img/${any ? 'zapped' : 'safe'}.jpg)`;
     $('#res .big').textContent = any ? 'ビリビリ！' : '全員セーフ';
     $('#res .tiles').innerHTML = g.trap.slice().sort((a, b) => a - b).map(n => { const h = g.hit.some(i => g.pick[i] === n); return tile((n - 1) % 12 + 1, 'zap' + (h ? ' bird' : ''), h ? '命中' : '空').replace(/<b>\d+/, `<b>${n}`); }).join('');
-    $('#res .lead').textContent = (g.bluff ? `${g.say}番の宣言は${g.truth ? '本当' : 'うそ'}でした。` : '') + (any ? 'ビリビリした人は点が半分、命が1つ減りました。' : '') + (g.out.length ? `${san(g.out.map(i => g.names[i]))}は脱落。` + (g.win === null ? '次から予想で復活をねらえます。' : '') : '') + (g.back.length ? `${san(g.back.map(i => g.names[i]))}は予想が当たって復活！` : '') + (g.goal && g.win === null && g.draw0 ? `首位が${g.goal}点以上で同点なので、もう1戦。` : '');
+    $('#res .lead').textContent = (g.bluff ? `${g.say}番の宣言は${g.truth ? '本当' : 'うそ'}でした。` : '') + (any ? 'ビリビリした人は点が半分、命が1つ減りました。' : '') + (g.out.length ? `${san(g.out.map(i => g.names[i]))}は脱落。` + (g.win === null ? '次から予想で復活をねらえます。' : '') : '') + (g.back.length ? g.back.map(i => `${g.names[i]}さんは予想が当たり、${g.names[g.bet[i]]}さんと同じ${g.pts[i]}点で復活！`).join('') : '') + (g.goal && g.win === null && g.draw0 ? `首位が${g.goal}点以上で同点なので、もう1戦。` : '');
   };
   $('#bNext').textContent = g.win !== null ? '結果を見る' : '次の戦いへ'; $('#bHome').hidden = true;
   text(); $('#bNext').disabled = false;
