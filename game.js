@@ -4,7 +4,9 @@ const KEY = 'oni-tsubame:';
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(KEY + k)) || d; } catch { return d; } };
 const save = (k, v) => { try { v === null ? localStorage.removeItem(KEY + k) : localStorage.setItem(KEY + k, JSON.stringify(v)); } catch {} };
 const LIM = { goal: [10, 60], max: [1, 5] };
-const opt = Object.assign({ goal: 30, max: 3, zero: true, snd: true, names: ['', ''] }, load('opt', {}));
+const old = load('opt', {});
+if (!old.v && old.goal === 30) delete old.goal;      // 初めの点数を30→40に変えた（2027-01-01）。前の初期値のまま残っている端末も40に
+const opt = Object.assign({ goal: 40, max: 3, zero: true, snd: true, names: ['', ''] }, old, { v: 2 });
 let g = null, cur = 'home', sel = 0, timers = [];
 const MAP = [0, 1, 2, 3, 2, 0, 3, 1, 3, 2, 1, 0];
 
